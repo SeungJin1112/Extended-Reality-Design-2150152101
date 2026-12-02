@@ -1,0 +1,13 @@
+Audio Credits - Structure/ResearchBase/Audio
+아래 소리는 모두 코드로 직접 합성한 것입니다 (외부 음원 사용 없음).
+저작권 · 라이선스 제약이 없고 출처 표기 의무도 없습니다.
+루프(Loop) 표시가 있는 파일은 AudioSource의 Loop를 켜면 끊김 없이 반복됩니다.
+
+ServerRoomHum.wav        루프 · 20초 · 서버 팬 + 전원 웅웅거림 (연구 거점 앰비언스)
+ResearchBaseCalmPad.wav  루프 · 48초 · 잔잔한 패드 + 장비 신호음 (연구 거점 BGM, 안심)
+ResearchBaseEmptyTension.wav 루프 · 48초 · 비틀린 화음 + 이명 + 맥박 (빈 연구 거점 BGM, 반전)
+SfxComputerBeepAlert.wav 한 번 · 컴퓨터 경고음 (높낮이 두 음 x3)
+SfxKeyboardTyping.wav    한 번 · 키보드 타자 약 3초
+SfxRadioStatic.wav       한 번 · 무전기 잡음 + 주파수 맞추는 소리
+SfxGeigerCounter.wav     한 번 · 방사능 측정기 딸깍, 점점 빨라짐
+SfxAlarmSiren.wav        한 번 · 경보 사이렌 4초

@@ -1,0 +1,13 @@
+Audio Credits - Structure/Common/Audio
+아래 소리는 모두 코드로 직접 합성한 것입니다 (외부 음원 사용 없음).
+저작권 · 라이선스 제약이 없고 출처 표기 의무도 없습니다.
+루프(Loop) 표시가 있는 파일은 AudioSource의 Loop를 켜면 끊김 없이 반복됩니다.
+
+DarkDrone.wav            루프 · 60초 · 낮고 깊은 드론 BGM (Level 0 / 다시 Level 0 등 긴장 구간)
+HeartbeatLoop.wav        루프 · 4초 · 심장 박동 60bpm (마지막 깨달음 구간)
+ElevatorMotorLoop.wav    루프 · 10초 · 엘리베이터 이동 중 모터 소리
+ElevatorDing.wav         한 번 · 엘리베이터 도착 '딩'
+ElevatorDoor.wav         한 번 · 엘리베이터 문 열림/닫힘
+LightFlickerBuzz.wav     한 번 · 형광등 지직거리며 깜빡임
+DistantImpact.wav        한 번 · 멀리서 쇠붙이 부딪히는 소리
+DistantFootsteps.wav     한 번 · 멀리서 다가오는 발소리 6걸음

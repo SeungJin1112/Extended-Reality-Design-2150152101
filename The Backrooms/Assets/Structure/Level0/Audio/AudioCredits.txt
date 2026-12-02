@@ -1,0 +1,12 @@
+Audio Credits - Structure/Level0/Audio
+아래 소리는 모두 코드로 직접 합성한 것입니다 (외부 음원 사용 없음).
+저작권 · 라이선스 제약이 없고 출처 표기 의무도 없습니다.
+루프(Loop) 표시가 있는 파일은 AudioSource의 Loop를 켜면 끊김 없이 반복됩니다.
+
+Level0LiminalHum.wav     루프 · 45초 · 형광등 웅웅거림 + 어긋나는 저음 (Level 0 BGM, 고립감)
+Level0DistantEcho.wav    루프 · 52초 · 멀리서 띄엄띄엄 울리는 피아노 같은 음 (Level 0 BGM, 외로움)
+SfxCarpetFootsteps.wav   한 번 · 젖은 카펫 발소리 4걸음
+SfxFluorescentPop.wav    한 번 · 형광등이 '팍' 하고 나가는 소리
+SfxVentRumbleLoop.wav    루프 · 8초 · 환풍구 바람 소리
+SfxWallKnock.wav         한 번 · 벽 너머 노크 3번
+SfxBuzzShift.wav         한 번 · 웅웅거림이 낮아지며 꺼짐 (전력 불안정)

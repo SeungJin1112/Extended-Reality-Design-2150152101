@@ -1,0 +1,13 @@
+Audio Credits - Structure/PoolRooms/Audio
+아래 소리는 모두 코드로 직접 합성한 것입니다 (외부 음원 사용 없음).
+저작권 · 라이선스 제약이 없고 출처 표기 의무도 없습니다.
+루프(Loop) 표시가 있는 파일은 AudioSource의 Loop를 켜면 끊김 없이 반복됩니다.
+
+PoolAmbience.wav         루프 · 40초 · 울리는 물방울 + 공조 소리 (수영장 앰비언스)
+PoolRoomsDreamPad.wav    루프 · 48초 · 물결 소리 섞인 맑은 패드 (수영장 BGM, 몽환)
+PoolRoomsUnderwater.wav  루프 · 44초 · 물속처럼 먹먹한 저음 + 기포 (수영장 BGM, 막막함)
+SfxWaterSplash.wav       한 번 · 물 첨벙 + 튀는 물방울
+SfxWaterDripEcho.wav     한 번 · 넓게 울리는 물방울 하나
+SfxPoolFilterGurgle.wav  한 번 · 배수구 꾸르륵 4초
+SfxWetFootsteps.wav      한 번 · 젖은 타일 맨발 발소리 4걸음
+SfxPipeClank.wav         한 번 · 배관 금속성 '깡' 소리

@@ -1,0 +1,13 @@
+Audio Credits - Structure/AmusementPark/Audio
+아래 소리는 모두 코드로 직접 합성한 것입니다 (외부 음원 사용 없음).
+저작권 · 라이선스 제약이 없고 출처 표기 의무도 없습니다.
+루프(Loop) 표시가 있는 파일은 AudioSource의 Loop를 켜면 끊김 없이 반복됩니다.
+
+EerieMusicBox.wav        루프 · 19.2초 · 음이 흔들리는 오르골 + 드론 (놀이공원 BGM)
+CarnivalWaltzDetuned.wav 루프 · 36초 · 음이 늘어진 서커스 오르간 왈츠 (놀이공원 BGM)
+CarouselDreamcore.wav    루프 · 40초 · 느린 회전목마 차임 + 바람 (놀이공원 BGM, 몽환)
+SfxCarouselStartBell.wav 한 번 · 회전목마 출발 종
+SfxRideMotorCreak.wav    한 번 · 놀이기구 삐걱거림 4초
+SfxGameBoothBuzzer.wav   한 번 · 게임 부스 실패 버저
+SfxBalloonPop.wav        한 번 · 풍선 터지는 소리
+SfxMusicBoxWindDown.wav  한 번 · 오르골이 느려지며 멈춤
