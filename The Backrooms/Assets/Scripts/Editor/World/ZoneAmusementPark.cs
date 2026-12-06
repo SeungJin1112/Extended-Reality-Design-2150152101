@@ -806,6 +806,11 @@ namespace Backrooms.EditorTools.World
                 r.receiveGI = ReceiveGI.LightProbes;
                 r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.BlendProbes;
             }
+            // 천천히 도는 관람차: 바퀴 · 탑승칸은 정적(배칭)이면 움직이지 않는다.
+            // Place()는 납작하고 넓은 상자 충돌체를 "바닥 깔개"로 보고 끌 수 있어, 놀이기구 Blocker는 다시 켠다.
+            foreach (var col in go.GetComponentsInChildren<Collider>(true)) if (col.name == "Blocker") col.enabled = true;
+            var spin = go.GetComponent<Backrooms.FerrisWheelSpin>();
+            if (spin != null) RideModels.KeepMovable(spin);
             return true;
         }
 

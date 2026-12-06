@@ -53,7 +53,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 84a92b25f83d49b9bc132d206b370281, type: 3}
   m_Name: ElevatorSegments
   m_EditorClassIdentifier: 
-  hashCode: 0
+  hashCode: 263039202
   material: {fileID: -8407105711328595647}
   materialHashCode: 0
   m_Version: 1.1.0

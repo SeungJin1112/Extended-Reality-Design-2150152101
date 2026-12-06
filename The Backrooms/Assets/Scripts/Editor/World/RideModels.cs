@@ -79,6 +79,54 @@ namespace Backrooms.EditorTools.World
             AssetDatabase.SaveAssets();
         }
 
+        // 모델 모양에 맞춘 충돌체: 플레이어가 놀이기구 안으로 못 들어가고, 괴물(마네킹) 자리도 겹치지 않게 한다.
+        //   회전목마: 둥근 바닥판 전체(원기둥) · 관람차: 받침 다리가 닿는 바닥 전체 · 해적선: 받침대와 배가 흔들리는 범위
+        static void AddBlockers(GameObject root, string name)
+        {
+            var b = ZoneKit.Bounds(root);
+            var go = new GameObject("Blocker");
+            go.transform.SetParent(root.transform, false);
+            if (name == Carousel)
+            {
+                // 캡슐은 바닥 쪽이 반구라 가장자리를 못 막는다 → 높이 3m 원기둥(볼록 메시) 충돌체
+                var mesh = WorldAssets.SaveMesh(WorldAssets.Cylinder(Mathf.Max(b.size.x, b.size.z) / 2f, 3f, 24), "Assets/Structure/AmusementPark", "CarouselRideBlockerMesh");
+                var c = go.AddComponent<MeshCollider>();
+                c.sharedMesh = mesh;
+                c.convex = true;
+            }
+            else
+            {
+                var c = go.AddComponent<BoxCollider>();
+                c.size = new Vector3(b.size.x, 3f, b.size.z);
+                c.center = new Vector3(0f, 1.5f, 0f);
+                if (name == Ferris)
+                {
+                    // 바퀴는 바닥까지 내려오지만 다리 밑동은 바퀴 폭보다 좁다: 받침(foot base) 크기로 맞춘다.
+                    var foot = root.GetComponentsInChildren<Renderer>().FirstOrDefault(r => r.name.StartsWith("Ferris foot"));
+                    if (foot != null) { var fb = foot.bounds; c.size = new Vector3(fb.size.x, 3f, Mathf.Max(fb.size.z, 6f)); c.center = new Vector3(fb.center.x - root.transform.position.x, 1.5f, fb.center.z - root.transform.position.z); }
+                }
+            }
+        }
+
+        // 관람차 바퀴(Arm)와 탑승칸(Car Main.*)을 천천히 돌린다. 움직이는 부품은 정적 배칭에서 빼야 한다.
+        static void AddFerrisSpin(GameObject root)
+        {
+            var model = root.transform.Find("Model");
+            var spin = root.AddComponent<Backrooms.FerrisWheelSpin>();
+            spin.wheel = model.Cast<Transform>().FirstOrDefault(t => t.name.StartsWith("Arm"));
+            spin.cars = model.Cast<Transform>().Where(t => t.name.StartsWith("Car Main")).ToArray();
+            spin.localAxis = Vector3.right;
+            KeepMovable(spin);
+        }
+
+        public static void KeepMovable(Backrooms.FerrisWheelSpin spin)
+        {
+            foreach (var t in spin.cars.Append(spin.wheel))
+                if (t != null)
+                    foreach (var r in t.GetComponentsInChildren<Transform>(true))
+                        GameObjectUtility.SetStaticEditorFlags(r.gameObject, 0);
+        }
+
         static void SwapPirateMaterials(GameObject root)
         {
             foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
@@ -153,12 +201,15 @@ namespace Backrooms.EditorTools.World
                 b = ZoneKit.Bounds(inst);
                 inst.transform.position -= new Vector3(b.center.x, b.min.y, b.center.z);
                 if (name == PirateShip) SwapPirateMaterials(root);
+                AddBlockers(root, name);
                 foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
                 {
+                    if (name == Ferris && !r.name.StartsWith("Ferris foot")) { r.receiveGI = ReceiveGI.LightProbes; r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.BlendProbes; continue; }
                     GameObjectUtility.SetStaticEditorFlags(r.gameObject, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
                     r.receiveGI = ReceiveGI.LightProbes;
                     r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.BlendProbes;
                 }
+                if (name == Ferris) AddFerrisSpin(root);
                 var file = $"{PrefabDir}/{name}.prefab";
                 PrefabUtility.SaveAsPrefabAsset(root, file);
                 Object.DestroyImmediate(root);
@@ -186,8 +237,10 @@ namespace Backrooms.EditorTools.World
                 if (ride == null) { Debug.LogWarning($"[Backrooms] 씬에 {name} 없음"); continue; }
                 var b = ZoneKit.Bounds(ride.gameObject);
                 float dist = Mathf.Max(b.size.x, b.size.z) * 0.85f + 4f;
-                foreach (var (tag, ang) in new[] { ("A", 200f), ("B", 330f) })
+                var spin = ride.GetComponent<Backrooms.FerrisWheelSpin>();
+                foreach (var (tag, ang) in new[] { ("A", 200f), ("B", 330f), ("Spin", 200f) })
                 {
+                    if (tag == "Spin") { if (spin == null) continue; spin.SetAngle(40f); }
                     var dirv = Quaternion.Euler(0, ang, 0) * Vector3.forward;
                     cam.transform.position = new Vector3(b.center.x, b.min.y + 1.6f, b.center.z) + dirv * dist;
                     cam.transform.LookAt(new Vector3(b.center.x, b.min.y + b.size.y * 0.45f, b.center.z));
@@ -198,12 +251,54 @@ namespace Backrooms.EditorTools.World
                     File.WriteAllBytes(Path.Combine(dir, $"{name}_{tag}.png"), tex.EncodeToPNG());
                     Object.DestroyImmediate(tex);
                 }
+                if (spin != null) spin.ResetPose();
             }
             RenderTexture.active = null;
             cam.targetTexture = null;
             Object.DestroyImmediate(rt);
             Object.DestroyImmediate(camGo);
             Debug.Log($"[Backrooms] 놀이기구 사진 저장: {dir}");
+        }
+
+        // 괴물(마네킹)이 나타날 자리 중 놀이기구 모델과 겹치는 곳이 있는지 센다.
+        public static void MonsterSpotCheck()
+        {
+            var sb = new StringBuilder("[Backrooms] 괴물 자리 점검\n");
+            var rides = new[] { Carousel, Ferris, PirateShip }
+                .Select(n => Object.FindObjectsOfType<Transform>().FirstOrDefault(t => t.name == n)).Where(t => t != null)
+                .Select(t => (t.name, b: ZoneKit.Bounds(t.gameObject))).ToList();
+            foreach (var m in Object.FindObjectsOfType<Backrooms.MannequinPresence>(true))
+            {
+                int bad = 0;
+                foreach (var s in m.spots)
+                    foreach (var (n, b) in rides)
+                    {
+                        var e = new Bounds(b.center, b.size + new Vector3(0.8f, 0f, 0.8f));
+                        if (e.Contains(new Vector3(s.x, b.center.y, s.z))) { bad++; sb.AppendLine($"  {m.gameObject.scene.name}/{m.name} 자리 {s} → {n} 안 (중심 {b.center}, 수평거리 {Vector2.Distance(new Vector2(s.x, s.z), new Vector2(b.center.x, b.center.z)):0.0}m, 크기 {b.size})"); }
+                    }
+                sb.AppendLine($"  {m.gameObject.scene.name}/{m.name}: 자리 {m.spots.Length}곳, 놀이기구와 겹침 {bad}");
+            }
+            // 놀이기구 충돌체(Blocker)가 켜져 있고 모델 크기에 맞는지
+            foreach (var c in Object.FindObjectsOfType<Collider>().Where(c => c.name == "Blocker"))
+                sb.AppendLine($"  Blocker {c.transform.parent.name} {c.GetType().Name} enabled {c.enabled} bounds {c.bounds.center} {c.bounds.size}");
+            Debug.Log(sb.ToString());
+        }
+
+        // 관람차 프리팹의 부품 구조(이름 · 피벗 · 경계)를 로그로 남긴다.
+        public static void FerrisParts()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabDir}/{Ferris}.prefab");
+            var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            var sb = new StringBuilder("[Backrooms] 관람차 부품\n");
+            void Walk(Transform t, int depth)
+            {
+                var r = t.GetComponent<Renderer>();
+                sb.AppendLine($"{new string(' ', depth * 2)}{t.name} pivot {t.position} rot {t.rotation.eulerAngles}" + (r ? $" bounds c {r.bounds.center} s {r.bounds.size}" : ""));
+                if (depth < 4) foreach (Transform c in t) Walk(c, depth + 1);
+            }
+            Walk(inst.transform, 0);
+            Object.DestroyImmediate(inst);
+            Debug.Log(sb.ToString());
         }
 
         // 놀이기구 위치의 라이트 프로브 밝기와 렌더러 설정을 로그로 남긴다 (조명 점검용).
