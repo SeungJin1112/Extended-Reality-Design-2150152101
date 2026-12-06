@@ -10,6 +10,7 @@ namespace Backrooms
         public float fogEnd = 45f;
         public Color backgroundColor = new Color(0.45f, 0.41f, 0.26f);
         public float farClip = 80f;
+        public Material skybox; // 하늘이 뚫린 구역(놀이공원)의 밤하늘. 없으면 단색 배경
 
         void Start()
         {
@@ -24,14 +25,20 @@ namespace Backrooms
             RenderSettings.fogColor = fogColor;
             RenderSettings.fogStartDistance = fogStart;
             RenderSettings.fogEndDistance = fogEnd;
+            ApplyTo(Camera.main);
+        }
 
-            var cam = Camera.main;
-            if (cam != null)
+        public void ApplyTo(Camera cam)
+        {
+            if (cam == null) return;
+            if (skybox != null)
             {
-                cam.clearFlags = CameraClearFlags.SolidColor;
-                cam.backgroundColor = backgroundColor;
-                cam.farClipPlane = farClip;
+                RenderSettings.skybox = skybox;
+                cam.clearFlags = CameraClearFlags.Skybox;
             }
+            else cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = backgroundColor;
+            cam.farClipPlane = farClip;
         }
     }
 }

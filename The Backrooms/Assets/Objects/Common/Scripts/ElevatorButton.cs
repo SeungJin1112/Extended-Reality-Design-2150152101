@@ -4,7 +4,7 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 namespace Backrooms
 {
-    // 엘리베이터 안 층 버튼. 손끝을 버튼에 대거나(근접), 레이로 선택 · 트리거하면 눌린다.
+    // 엘리베이터 안 층 버튼. 손끝을 버튼에 직접 대야 눌린다. (멀리서 레이로는 누를 수 없다)
     // lamp: 불이 들어오는 판. lampOff가 비어 있으면 재질을 바꾸는 대신 판을 켜고 끈다. (QA Elevator 버튼 발광 판)
     public class ElevatorButton : MonoBehaviour, IPlayerInteractable
     {
@@ -27,8 +27,8 @@ namespace Backrooms
             rest = transform.localPosition;
             interactable = GetComponent<XRSimpleInteractable>();
             if (interactable == null) interactable = gameObject.AddComponent<XRSimpleInteractable>();
+            NearOnly.Apply(interactable, 0.12f);
             interactable.selectEntered.AddListener(OnSelect);
-            interactable.activated.AddListener(OnActivate);
             SetLit(isTarget);
         }
 
@@ -36,11 +36,9 @@ namespace Backrooms
         {
             if (interactable == null) return;
             interactable.selectEntered.RemoveListener(OnSelect);
-            interactable.activated.RemoveListener(OnActivate);
         }
 
         void OnSelect(SelectEnterEventArgs args) => Press();
-        void OnActivate(ActivateEventArgs args) => Press();
         public void Interact(DesktopPlayerControls player) => Press();
 
         public void SetLit(bool on)

@@ -18,6 +18,7 @@ namespace Backrooms.EditorTools.World
             if (fader == null) fader = rig.AddComponent<ScreenFader>();
             fader.fadeMaterial = AssetDatabase.LoadAssetAtPath<Material>(InteractionPropGenerator.FadeMaterialPath);
             if (rig.GetComponent<PlayerFootsteps>() == null) rig.AddComponent<PlayerFootsteps>();
+            if (rig.GetComponent<VRCrouch>() == null) rig.AddComponent<VRCrouch>();
             EditorUtility.SetDirty(rig);
         }
 

@@ -5,7 +5,8 @@ using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
 namespace Backrooms
 {
-    public class DoorController : MonoBehaviour
+    // 문짝을 직접 잡고 밀거나 당겨서 여는 문. 손으로 밀어도 열린다. (멀리서 레이로는 잡을 수 없다)
+    public class DoorController : MonoBehaviour, IHandGrabbable
     {
         public Transform hinge;
         public float maxAngle = 105f;
@@ -13,7 +14,7 @@ namespace Backrooms
         public float openThreshold = 35f;
 
         XRSimpleInteractable interactable;
-        IXRSelectInteractor holder;
+        Transform holder;
         float angle;
         float target;
         float grabOffset;
@@ -26,9 +27,9 @@ namespace Backrooms
             if (hinge == null) { enabled = false; return; }
             interactable = hinge.GetComponent<XRSimpleInteractable>();
             if (interactable == null) interactable = hinge.gameObject.AddComponent<XRSimpleInteractable>();
+            NearOnly.Apply(interactable, 0.3f);
             interactable.selectEntered.AddListener(OnGrab);
             interactable.selectExited.AddListener(OnRelease);
-            interactable.activated.AddListener(OnActivate);
         }
 
         void OnDestroy()
@@ -36,21 +37,22 @@ namespace Backrooms
             if (interactable == null) return;
             interactable.selectEntered.RemoveListener(OnGrab);
             interactable.selectExited.RemoveListener(OnRelease);
-            interactable.activated.RemoveListener(OnActivate);
         }
 
-        void OnGrab(SelectEnterEventArgs args)
+        void OnGrab(SelectEnterEventArgs args) => BeginHandGrab(args.interactorObject.GetAttachTransform(interactable));
+        void OnRelease(SelectExitEventArgs args) => EndHandGrab(null);
+
+        public void BeginHandGrab(Transform hand)
         {
-            holder = args.interactorObject;
-            grabOffset = AngleTo(holder.GetAttachTransform(interactable).position) - angle;
+            if (hand == null || hinge == null) return;
+            holder = hand;
+            grabOffset = AngleTo(holder.position) - angle;
         }
 
-        void OnRelease(SelectExitEventArgs args)
+        public void EndHandGrab(Transform hand)
         {
-            if (args.interactorObject == holder) holder = null;
+            if (hand == null || hand == holder) holder = null;
         }
-
-        void OnActivate(ActivateEventArgs args) => Toggle();
 
         public void Toggle()
         {
@@ -103,7 +105,7 @@ namespace Backrooms
         void Update()
         {
             if (holder != null)
-                target = Mathf.Clamp(Mathf.DeltaAngle(0f, AngleTo(holder.GetAttachTransform(interactable).position) - grabOffset), -maxAngle, maxAngle);
+                target = Mathf.Clamp(Mathf.DeltaAngle(0f, AngleTo(holder.position) - grabOffset), -maxAngle, maxAngle);
             else
                 PushByHands();
             angle = Mathf.MoveTowards(angle, target, speed * Time.deltaTime);

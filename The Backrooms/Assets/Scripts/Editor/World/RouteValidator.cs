@@ -158,9 +158,7 @@ namespace Backrooms.EditorTools.World
             var cam = camGo.AddComponent<Camera>();
             cam.fieldOfView = 80f;
             cam.nearClipPlane = 0.03f;
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = atmo != null ? atmo.backgroundColor : Color.black;
-            cam.farClipPlane = atmo != null ? atmo.farClip : 80f;
+            if (atmo != null) atmo.ApplyTo(cam); else { cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Color.black; cam.farClipPlane = 80f; }
             var rt = new RenderTexture(1280, 720, 24) { antiAliasing = 4 };
             var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
 
@@ -179,6 +177,27 @@ namespace Backrooms.EditorTools.World
             if (ending != null)
                 views.Add(("Ending", ending.transform.position + Vector3.up * 0.2f - Vector3.forward * 4f, Vector3.forward));
 
+            // 마네킹: 실행 중에만 나타나므로 촬영할 때만 잠깐 첫 자리에 세운다.
+            var shown = new List<GameObject>();
+            foreach (var m in root.GetComponentsInChildren<MannequinPresence>(true))
+            {
+                if (m.body == null || m.spots == null || m.spots.Length == 0) continue;
+                var p = m.spots[0];
+                // 가장 트인 방향에서 바라본다 (벽 안에 카메라가 박히지 않게)
+                var look = Vector3.forward;
+                float best = -1f;
+                for (int a = 0; a < 8; a++)
+                {
+                    var d = Quaternion.Euler(0f, a * 45f, 0f) * Vector3.forward;
+                    float free = Physics.Raycast(p + Vector3.up * 1.6f, d, out var h, 6f, ~0, QueryTriggerInteraction.Ignore) ? h.distance : 6f;
+                    if (free > best) { best = free; look = d; }
+                }
+                m.body.transform.SetPositionAndRotation(p, Quaternion.LookRotation(look));
+                m.body.SetActive(true);
+                shown.Add(m.body);
+                views.Add(($"{m.name}", p + look * 3.2f + Vector3.up * 1.6f, -look + Vector3.down * 0.12f));
+            }
+
             foreach (var (label, pos, dir) in views)
             {
                 cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(dir));
@@ -191,6 +210,7 @@ namespace Backrooms.EditorTools.World
                 cam.targetTexture = null;
             }
             RenderTexture.active = null;
+            foreach (var b in shown) b.SetActive(false);
             UnityEngine.Object.DestroyImmediate(camGo);
             UnityEngine.Object.DestroyImmediate(rt);
             UnityEngine.Object.DestroyImmediate(tex);

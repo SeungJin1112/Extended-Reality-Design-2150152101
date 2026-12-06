@@ -199,42 +199,73 @@ namespace Backrooms.EditorTools.World
                 var landing = dep.transform.Find("Landing");
                 var fwd = dep.transform.forward;
 
-                // 1) 카드 없이 리더기
-                Teleport(landing.position - fwd * 1.1f, fwd);
+                // 1) 카드 없이 리더기를 손으로 만지기 → 거부
+                var readerBody = reader.transform.Find("Body");
+                Teleport(Flat(readerBody.position - fwd * 0.55f, root), fwd);
                 yield return 0.6f;
                 Shot($"{i}_1_Landing", 8f);
-                reader.Interact(player);
-                yield return 0.8f;
+                player.LookAt(readerBody.position);
+                yield return 0.1f;
+                Check(player.AimedTarget == reader && player.AimedInReach, $"[{zone}] 리더기 조준 ({player.AimedTarget?.name})");
+                player.SimulatePress(true);
+                yield return 0.5f;
+                player.SimulatePress(false);
+                yield return 0.6f;
                 Check(!reader.Granted && !dep.Unlocked, $"[{zone}] 카드 없이 리더기 → 거부");
                 Shot($"{i}_2_ReaderDenied", 8f);
 
-                // 2) 캐비닛 서랍 → 카드
-                Teleport(cab.position + cab.forward * 1.05f, -cab.forward);
+                // 2) 캐비닛 서랍 손잡이를 잡고 뒤로 물러나 당기기
+                var drawer = cab.Find("Drawer2").GetComponent<DrawerController>();
+                Teleport(Flat(cab.position + cab.forward * 0.85f, root), -cab.forward);
                 yield return 0.5f;
                 Shot($"{i}_3_Cabinet", 32f);
-                var drawer = cab.Find("Drawer2").GetComponent<DrawerController>();
-                drawer.Interact(player);
-                yield return Until(() => drawer.Openness > 0.99f, 3f);
-                Check(drawer.IsOpen, $"[{zone}] 서랍 열림");
-                Shot($"{i}_4_DrawerOpen", 38f);
+                player.LookAt(drawer.handle.position);
+                yield return 0.1f;
+                Check(player.AimedTarget == drawer && player.AimedInReach, $"[{zone}] 손잡이 조준 ({player.AimedTarget?.name})");
+                player.SimulatePress(true);
+                yield return 0.2f;
+                Check(player.IsGrabbing, $"[{zone}] 손잡이 잡기");
+                Teleport(Flat(cab.position + cab.forward * 1.4f, root), -cab.forward);
+                yield return Until(() => drawer.Openness > 0.95f, 3f);
+                player.SimulatePress(false);
+                Check(drawer.IsOpen, $"[{zone}] 서랍 당겨서 열림 ({drawer.Openness:0.00})");
+                yield return 0.3f;
                 var card = drawer.GetComponentInChildren<Keycard>();
                 Check(card != null, $"[{zone}] 서랍 안 카드");
                 if (card == null) yield break;
-                card.Interact(player);
+                Check(card.outline != null && card.outline.enabled, $"[{zone}] 카드 테두리 발광");
+                Teleport(Flat(cab.position + cab.forward * 1.05f, root), -cab.forward);
+                yield return 0.3f;
+                Shot($"{i}_4_DrawerOpen", 45f);
+
+                // 3) 손을 뻗어 카드 집기 (팔 길이 밖이면 실패해야 한다)
+                Teleport(Flat(cab.position + cab.forward * 3f, root), -cab.forward);
+                yield return 0.2f;
+                player.LookAt(card.transform.position);
+                yield return 0.1f;
+                Check(!player.AimedInReach, $"[{zone}] 3m 밖에서는 손이 닿지 않음");
+                Teleport(Flat(cab.position + cab.forward * 0.95f, root), -cab.forward);
+                yield return 0.2f;
+                player.LookAt(card.transform.position);
+                yield return 0.1f;
+                Check(player.AimedTarget == card && player.AimedInReach, $"[{zone}] 카드 조준 ({player.AimedTarget?.name})");
+                player.SimulatePress(true);
+                yield return 0.5f;
+                player.SimulatePress(false);
                 yield return 0.3f;
                 Check(card.Taken && player.Held == card, $"[{zone}] 카드 집기");
                 Shot($"{i}_5_HoldingCard", 12f);
 
-                // 3) 카드를 리더기에 대기 (트리거)
-                Teleport(landing.position - fwd * 0.75f, fwd);
+                // 4) 카드를 든 손을 리더기에 직접 가져다 대기 (감지 영역 트리거)
+                Teleport(Flat(readerBody.position - fwd * 0.6f, root), fwd);
                 yield return 0.4f;
-                var trig = reader.GetComponent<BoxCollider>();
-                card.transform.SetParent(null, true);
-                card.transform.position = trig.transform.TransformPoint(trig.center);
-                yield return Until(() => reader.Granted, 2f);
-                Check(reader.Granted, $"[{zone}] 카드 태그 → 승인");
+                player.LookAt(readerBody.position);
+                yield return 0.1f;
+                player.SimulatePress(true);
+                yield return Until(() => reader.Granted, 2.5f);
+                player.SimulatePress(false);
+                Check(reader.Granted, $"[{zone}] 카드를 리더기에 대기 → 승인");
                 if (!reader.Granted) reader.Grant();
-                card.Interact(player);
                 yield return Until(() => dep.DoorsOpen, 6f);
                 Check(dep.DoorsOpen, $"[{zone}] 엘리베이터 문 열림");
                 yield return 0.3f;
@@ -242,22 +273,34 @@ namespace Backrooms.EditorTools.World
                 yield return 0.3f;
                 Shot($"{i}_6_DoorsOpen", 6f);
 
-                // 4) 칸 밖에서 버튼 → 무시
+                // 5) 칸 밖에서 버튼 → 무시
                 var target = dep.buttons.First(b => b.isTarget);
                 var wrong = dep.buttons.First(b => !b.isTarget);
                 target.Press();
                 yield return 1f;
                 Check(!dep.Busy && director.CurrentZone == zone, $"[{zone}] 칸 밖에서 버튼 → 출발 안 함");
 
-                // 5) 칸 안: 틀린 층 → 무시, 목표 층 → 출발
+                // 6) 칸 안: 손가락으로 틀린 층 → 무시, 목표 층 → 출발
                 Teleport(dep.transform.TransformPoint(new Vector3(-0.15f, 0f, dep.cabinCenter.z + 0.2f)), -fwd - dep.transform.right * 0.9f);
                 yield return 0.8f;
                 Check(dep.PlayerInside(), $"[{zone}] 칸 안 판정");
-                wrong.Press();
+                player.LookAt(wrong.transform.position);
+                yield return 0.1f;
+                Check(player.AimedTarget == wrong && player.AimedInReach, $"[{zone}] 버튼 조준 ({player.AimedTarget?.name})");
+                player.SimulatePress(true);
+                yield return 0.4f;
+                player.SimulatePress(false);
                 yield return 0.8f;
                 Check(!dep.Busy, $"[{zone}] 틀린 층 버튼 → 출발 안 함");
-                target.Press();
-                yield return 1.2f;
+                player.LookAt(target.transform.position);
+                yield return 0.1f;
+                player.SimulatePress(true);
+                yield return 0.4f;
+                player.SimulatePress(false);
+                yield return Until(() => dep.Busy, 2f);
+                Check(dep.Busy, $"[{zone}] 목표 층 버튼 손으로 누름 → 출발");
+                if (!dep.Busy) target.Press();
+                yield return 0.8f;
                 Shot($"{i}_7_Departing", 14f);
                 var next = ZoneEvents.Order[i + 1];
                 yield return Until(() => director.CurrentZone == next, 15f);
@@ -283,6 +326,19 @@ namespace Backrooms.EditorTools.World
         // ---------------- helpers ----------------
 
         static Transform marker;
+
+        // 바닥 높이로 내린 위치 (계단 · 단차가 있는 구역 대비)
+        static Vector3 Flat(Vector3 p, GameObject root)
+        {
+            var from = new Vector3(p.x, root.transform.position.y + 2f, p.z);
+            foreach (var hit in Physics.RaycastAll(from, Vector3.down, 4f, ~0, QueryTriggerInteraction.Ignore).OrderBy(h => h.distance))
+            {
+                if (hit.collider.GetComponentInParent<Unity.XR.CoreUtils.XROrigin>() != null) continue;
+                if (hit.collider.attachedRigidbody != null && !hit.collider.attachedRigidbody.isKinematic) continue;
+                return hit.point;
+            }
+            return new Vector3(p.x, root.transform.position.y, p.z);
+        }
 
         static void Teleport(Vector3 floorPos, Vector3 forward)
         {

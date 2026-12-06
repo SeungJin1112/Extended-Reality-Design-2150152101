@@ -42,15 +42,24 @@ namespace Backrooms.EditorTools.World
             group.SetParent(root, false);
             Physics.SyncTransforms();
 
+            ElevatorController arrival = null;
             if (index > 0)
-                PlaceElevator(root, group, elevatorPrefab, zoneName, ElevatorController.Role.Arrival, "EntryDoor", "EntryPoint", Order[index - 1]);
+                arrival = PlaceElevator(root, group, elevatorPrefab, zoneName, ElevatorController.Role.Arrival, "EntryDoor", "EntryPoint", Order[index - 1]);
 
+            ElevatorController departure = null;
             if (index < Order.Length - 1)
             {
-                var departure = PlaceElevator(root, group, elevatorPrefab, zoneName, ElevatorController.Role.Departure, "ExitDoor", "ExitPoint", Order[index + 1]);
-                if (departure != null) PlaceCabinet(root, group, cabinetPrefab, departure);
+                departure = PlaceElevator(root, group, elevatorPrefab, zoneName, ElevatorController.Role.Departure, "ExitDoor", "ExitPoint", Order[index + 1]);
+                // 첫 구역(연구 기지)은 튜토리얼: 승강장 근처 눈에 띄는 곳에 캐비닛 하나.
+                // 나머지 구역은 진짜 캐비닛을 멀리 숨기고, 똑같이 생긴 빈 캐비닛을 여기저기 둔다.
+                if (departure != null)
+                {
+                    if (index == 0) PlaceCabinet(root, group, cabinetPrefab, departure);
+                    else PlaceHiddenCabinets(root, group, cabinetPrefab, departure, arrival, zoneName);
+                }
             }
             else PlaceEnding(root, group);
+            if (index > 0) PlaceMannequins(root, group, departure, arrival, zoneName);
             Debug.Log($"[Backrooms] {zoneName}: 구역 이벤트 배치 완료");
         }
 
@@ -288,6 +297,220 @@ namespace Backrooms.EditorTools.World
             go.name = "KeycardCabinet";
             go.transform.SetPositionAndRotation(bestPos, Quaternion.LookRotation(bestFwd));
             Physics.SyncTransforms();
+        }
+
+        // ---------------- 숨긴 캐비닛 · 가짜 캐비닛 ----------------
+
+        // 구역마다 가짜 캐비닛 수 (진짜 1개는 별도)
+        static readonly Dictionary<string, int> DecoyCount = new Dictionary<string, int>
+        {
+            { "Zone01Level0", 5 }, { "Zone02AmusementPark", 6 }, { "Zone03PoolRooms", 4 },
+        };
+
+        struct WallSpot { public Vector3 Pos, Fwd; public float FromEntry, FromLanding; public bool SeenFromLanding; }
+
+        static Vector3 EntryOf(Transform root, ElevatorController arrival)
+        {
+            if (arrival != null) return arrival.transform.TransformPoint(new Vector3(0, 0, arrival.cabinCenter.z));
+            var entry = root.Find("Markers/EntryPoint");
+            return entry != null ? entry.position : root.position;
+        }
+
+        static float PathLength(Vector3 a, Vector3 b)
+        {
+            if (!UnityEngine.AI.NavMesh.SamplePosition(a, out var ha, 1.6f, UnityEngine.AI.NavMesh.AllAreas)) return -1f;
+            if (!UnityEngine.AI.NavMesh.SamplePosition(b, out var hb, 1.2f, UnityEngine.AI.NavMesh.AllAreas)) return -1f;
+            var path = new UnityEngine.AI.NavMeshPath();
+            if (!UnityEngine.AI.NavMesh.CalculatePath(ha.position, hb.position, UnityEngine.AI.NavMesh.AllAreas, path) || path.status != UnityEngine.AI.NavMeshPathStatus.PathComplete) return -1f;
+            float len = 0f;
+            for (int i = 1; i < path.corners.Length; i++) len += Vector3.Distance(path.corners[i - 1], path.corners[i]);
+            return len;
+        }
+
+        // 구역 전체를 격자로 훑어 캐비닛을 벽에 붙일 수 있는 자리를 모은다. (걸어서 닿는 곳만)
+        static List<WallSpot> CabinetCandidates(Transform root, ElevatorController departure, Vector3 entry, float step)
+        {
+            var result = new List<WallSpot>();
+            float baseY = root.position.y;
+            var landing = departure.transform.Find("Landing");
+            var landingFront = landing.position - departure.transform.forward * 0.9f;
+            var eye = landingFront + Vector3.up * 1.5f;
+            var bounds = new Bounds(root.position, Vector3.zero);
+            foreach (var c in root.GetComponentsInChildren<Collider>()) if (!c.isTrigger) bounds.Encapsulate(c.bounds);
+            var taken = new List<Vector3>();
+            for (float x = bounds.min.x + 0.6f; x < bounds.max.x; x += step)
+                for (float z = bounds.min.z + 0.6f; z < bounds.max.z; z += step)
+                {
+                    var p = new Vector3(x, baseY + 2.2f, z);
+                    if (!Physics.Raycast(p, Vector3.down, out var floorHit, 3f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                    if (!floorHit.collider.transform.IsChildOf(root) || floorHit.point.y < baseY - 0.1f || floorHit.normal.y < 0.95f) continue;
+                    p = floorHit.point;
+                    float floorY = p.y;
+                    RaycastHit wall = default;
+                    float wallDist = float.MaxValue;
+                    for (int w = 0; w < 4; w++)
+                    {
+                        var wd = Quaternion.Euler(0f, w * 90f, 0f) * Vector3.forward;
+                        if (Physics.Raycast(p + Vector3.up * 0.5f, wd, out var h, 0.9f, ~0, QueryTriggerInteraction.Ignore) && h.distance < wallDist && Mathf.Abs(h.normal.y) < 0.1f)
+                        {
+                            if (!Physics.Raycast(p + Vector3.up * 1.4f, wd, h.distance + 0.15f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                            wall = h; wallDist = h.distance;
+                        }
+                    }
+                    if (wallDist == float.MaxValue || !wall.collider.transform.IsChildOf(root) || wall.collider.GetComponentInParent<ElevatorController>() != null) continue;
+                    var fwd = SnapAxis(new Vector3(wall.normal.x, 0f, wall.normal.z));
+                    var pos = new Vector3(wall.point.x, floorY, wall.point.z) + fwd * (CabD / 2f + 0.03f);
+                    var rot = Quaternion.LookRotation(fwd);
+                    if (taken.Exists(t => (t - pos).sqrMagnitude < 1.2f)) continue;
+                    if (Physics.CheckBox(pos + Vector3.up * (CabH / 2f + 0.04f), new Vector3(CabW / 2f + 0.03f, CabH / 2f - 0.02f, CabD / 2f - 0.01f), rot, ~0, QueryTriggerInteraction.Ignore)) continue;
+                    if (Physics.CheckBox(pos + fwd * (CabD / 2f + 0.5f) + Vector3.up * 0.9f, new Vector3(0.35f, 0.6f, 0.45f), rot, ~0, QueryTriggerInteraction.Ignore)) continue;
+                    var front = pos + fwd * (CabD / 2f + 0.6f);
+                    float fromLanding = PathLength(landingFront, front);
+                    if (fromLanding < 0f) continue;
+                    float fromEntry = PathLength(entry, front);
+                    if (fromEntry < 0f) continue;
+                    taken.Add(pos);
+                    result.Add(new WallSpot
+                    {
+                        Pos = pos, Fwd = fwd, FromEntry = fromEntry, FromLanding = fromLanding,
+                        SeenFromLanding = !Physics.Linecast(eye, pos + fwd * (CabD / 2f + 0.05f) + Vector3.up * 0.9f, ~0, QueryTriggerInteraction.Ignore),
+                    });
+                }
+            return result;
+        }
+
+        static void PlaceHiddenCabinets(Transform root, Transform group, GameObject cabinetPrefab, ElevatorController departure, ElevatorController arrival, string zoneName)
+        {
+            var decoyPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(InteractionPropGenerator.DecoyCabinetPath);
+            var data = RouteValidator.BuildNavMesh(root);
+            var instance = data != null ? UnityEngine.AI.NavMesh.AddNavMeshData(data) : default;
+            try
+            {
+                var entry = EntryOf(root, arrival);
+                var spots = CabinetCandidates(root, departure, entry, 1.5f);
+                var landingPos = departure.transform.Find("Landing").position;
+                spots.RemoveAll(s => Vector3.Distance(s.Pos, landingPos) < 3f || Vector3.Distance(s.Pos, entry) < 3f);
+                if (spots.Count == 0) { Debug.LogWarning($"[Backrooms] {zoneName}: 숨길 캐비닛 자리 없음 → 승강장 근처에 배치"); PlaceCabinet(root, group, cabinetPrefab, departure); return; }
+
+                var rng = new System.Random(zoneName.GetHashCode() & 0x7fffffff);
+                // 진짜: 승강장에서 보이지 않고, 입구 · 승강장 양쪽에서 모두 먼 곳 (상위 25% 중 무작위)
+                var hidden = spots.Where(s => !s.SeenFromLanding && s.FromLanding > 10f).ToList();
+                if (hidden.Count == 0) hidden = spots;
+                hidden = hidden.OrderByDescending(s => Mathf.Min(s.FromEntry, s.FromLanding)).ToList();
+                var real = hidden[rng.Next(Mathf.Max(1, hidden.Count / 4))];
+                Spawn(cabinetPrefab, group, "KeycardCabinet", real);
+
+                // 가짜: 서로 · 진짜와 최대한 떨어지게 (입구 근처에도 하나쯤 있어야 헷갈린다)
+                var chosen = new List<Vector3> { real.Pos };
+                int decoys = DecoyCount.TryGetValue(zoneName, out var n) ? n : 4;
+                for (int d = 0; d < decoys && decoyPrefab != null; d++)
+                {
+                    var pool = spots.Where(s => chosen.All(c => Vector3.Distance(c, s.Pos) > 7f)).ToList();
+                    if (pool.Count == 0) break;
+                    var pick = pool.OrderByDescending(s => chosen.Min(c => Vector3.Distance(c, s.Pos)) + (float)rng.NextDouble() * 6f).First();
+                    Spawn(decoyPrefab, group, $"DecoyCabinet{d + 1}", pick);
+                    chosen.Add(pick.Pos);
+                }
+                Debug.Log($"[Backrooms] {zoneName}: 진짜 캐비닛 (입구에서 {real.FromEntry:0}m, 승강장에서 {real.FromLanding:0}m) + 가짜 {chosen.Count - 1}개, 후보 {spots.Count}곳");
+            }
+            finally
+            {
+                if (data != null) UnityEngine.AI.NavMesh.RemoveNavMeshData(instance);
+            }
+        }
+
+        static void Spawn(GameObject prefab, Transform group, string name, WallSpot s)
+        {
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, group);
+            go.name = name;
+            go.transform.SetPositionAndRotation(s.Pos, Quaternion.LookRotation(s.Fwd));
+            Physics.SyncTransforms();
+        }
+
+        // ---------------- 마네킹 ----------------
+
+        const int SpotsPerMonster = 12;
+
+        static readonly Dictionary<string, int> MannequinCount = new Dictionary<string, int>
+        {
+            { "Zone01Level0", 3 }, { "Zone02AmusementPark", 4 }, { "Zone03PoolRooms", 3 }, { "Zone04ResearchBaseEmpty", 2 },
+        };
+
+        // 구역마다 다른 괴물: 백룸(검고 길쭉한 형체) · 놀이공원(광대 마네킹) · 수영장(고무오리 탈을 쓴 불은 몸)
+        static readonly Dictionary<string, string> MonsterPrefab = new Dictionary<string, string>
+        {
+            { "Zone01Level0", InteractionPropGenerator.MonsterBackroomsPath }, { "Zone02AmusementPark", InteractionPropGenerator.MonsterParkPath },
+            { "Zone03PoolRooms", InteractionPropGenerator.MonsterPoolPath }, { "Zone04ResearchBaseEmpty", InteractionPropGenerator.MonsterBackroomsPath },
+        };
+
+        // 긴 시선 끝(복도 끝, 광장 건너편)처럼 "멀리서 바라보게 되는" 자리를 골라, 괴물마다 12곳씩 나눠 준다 (실행 중엔 그중 플레이어 등 뒤에서 보이는 자리를 고른다).
+        static void PlaceMannequins(Transform root, Transform group, ElevatorController departure, ElevatorController arrival, string zoneName)
+        {
+            var prefab = MonsterPrefab.TryGetValue(zoneName, out var monsterPath) ? AssetDatabase.LoadAssetAtPath<GameObject>(monsterPath) : null;
+            if (prefab == null || !MannequinCount.TryGetValue(zoneName, out var count)) return;
+            var data = RouteValidator.BuildNavMesh(root);
+            if (data == null) return;
+            var instance = UnityEngine.AI.NavMesh.AddNavMeshData(data);
+            try
+            {
+                var entry = EntryOf(root, arrival);
+                float floorY = arrival != null ? arrival.transform.position.y : root.position.y;
+                var avoid = new List<Vector3> { entry };
+                if (departure != null) avoid.Add(departure.transform.Find("Landing").position);
+                var bounds = new Bounds(root.position, Vector3.zero);
+                foreach (var c in root.GetComponentsInChildren<Collider>()) if (!c.isTrigger) bounds.Encapsulate(c.bounds);
+
+                var cands = new List<(Vector3 pos, float sight)>();
+                for (float x = bounds.min.x + 1f; x < bounds.max.x; x += 2f)
+                    for (float z = bounds.min.z + 1f; z < bounds.max.z; z += 2f)
+                    {
+                        var p = new Vector3(x, floorY, z);
+                        if (!UnityEngine.AI.NavMesh.SamplePosition(p, out var hit, 0.3f, UnityEngine.AI.NavMesh.AllAreas)) continue;
+                        p = hit.position;
+                        if (Mathf.Abs(p.y - floorY) > 0.15f || avoid.Any(a => Vector3.Distance(a, p) < 8f)) continue;
+                        if (Physics.CheckCapsule(p + Vector3.up * 0.5f, p + Vector3.up * 1.7f, 0.45f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                        // 8방향 중 가장 긴 시야 (멀리서 보이는 자리일수록 좋다)
+                        float sight = 0f;
+                        for (int a = 0; a < 8; a++)
+                        {
+                            var dir = Quaternion.Euler(0f, a * 45f, 0f) * Vector3.forward;
+                            float d = Physics.Raycast(p + Vector3.up * 1.4f, dir, out var h, 30f, ~0, QueryTriggerInteraction.Ignore) ? h.distance : 30f;
+                            sight = Mathf.Max(sight, d);
+                        }
+                        if (sight < 8f || PathLength(entry, p) < 0f) continue;
+                        cands.Add((p, sight));
+                    }
+                if (cands.Count == 0) { Debug.LogWarning($"[Backrooms] {zoneName}: 마네킹 자리 없음"); return; }
+
+                var rng = new System.Random((zoneName + "mannequin").GetHashCode() & 0x7fffffff);
+                var pool = cands.OrderByDescending(c => c.sight + (float)rng.NextDouble() * 4f).Take(Mathf.Max(count * SpotsPerMonster * 2, cands.Count / 2)).ToList();
+                var picked = new List<Vector3>();
+                for (int i = 0; i < count * SpotsPerMonster; i++)
+                {
+                    var options = pool.Where(c => picked.All(q => Vector3.Distance(q, c.pos) > 5f)).ToList();
+                    if (options.Count == 0) break;
+                    picked.Add(options[rng.Next(Mathf.Min(options.Count, 5))].pos);
+                }
+                var sting = InteractionPropGenerator.Clip("DistantImpact");
+                for (int m = 0; m < count; m++)
+                {
+                    var spots = new List<Vector3>();
+                    for (int s = m; s < picked.Count; s += count) spots.Add(picked[s]);
+                    if (spots.Count == 0) break;
+                    var holder = new GameObject($"Mannequin{m + 1}");
+                    holder.transform.SetParent(group, false);
+                    holder.transform.position = spots[0];
+                    var body = (GameObject)PrefabUtility.InstantiatePrefab(prefab, holder.transform);
+                    body.transform.position = spots[0];
+                    body.SetActive(false); // 처음엔 없다. (실행 중 MannequinPresence가 꺼내 세운다)
+                    var presence = holder.AddComponent<MannequinPresence>();
+                    presence.body = body;
+                    presence.spots = spots.ToArray();
+                    presence.sting = sting;
+                }
+                Debug.Log($"[Backrooms] {zoneName}: 마네킹 {count}개, 자리 {picked.Count}곳 (후보 {cands.Count})");
+            }
+            finally { UnityEngine.AI.NavMesh.RemoveNavMeshData(instance); }
         }
 
         // ---------------- 엔딩 ----------------

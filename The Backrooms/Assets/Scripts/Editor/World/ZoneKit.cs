@@ -93,31 +93,63 @@ namespace Backrooms.EditorTools.World
             return false;
         }
 
-        public void PoolBasin(string name, float x, float z, float w, float d, float depth, float waterLevel, Material tile, Material coping, Material water)
+        // gaps: 이웃한 수조와 물속으로 이어지는 구간 (side 'S' · 'N' 은 x 범위, 'W' · 'E' 는 z 범위) — 그 구간은 벽 · 테두리를 만들지 않는다.
+        public void PoolBasin(string name, float x, float z, float w, float d, float depth, float waterLevel, Material tile, Material coping, Material water, params (char side, float from, float to)[] gaps)
         {
             Hole(x, z, w, d);
             const float t = 0.2f, rim = 0.3f, rimH = 0.06f;
+            bool Open(char s) => System.Array.Exists(gaps, g => g.side == s);
+            // [a, b] 구간에서 gap 을 (pad 만큼 넓혀) 빼고 남은 조각들
+            IEnumerable<(float a, float b)> Pieces(char side, float a, float b, float pad)
+            {
+                float cur = a;
+                foreach (var g in gaps.Where(g => g.side == side).OrderBy(g => g.from))
+                {
+                    float ga = Mathf.Max(a, g.from - pad), gb = Mathf.Min(b, g.to + pad);
+                    if (ga > cur + 0.01f) yield return (cur, ga);
+                    cur = Mathf.Max(cur, gb);
+                }
+                if (b > cur + 0.01f) yield return (cur, b);
+            }
+
             var basin = new BackroomsMeshFactory();
             basin.AddHorizontalRect(x, z, x + w, z + d, -depth, faceDown: false);
-            basin.AddBox(new Vector3(x + w / 2, -depth / 2, z - t / 2), new Vector3(w + 2 * t, depth, t), Faces.PosZ);
-            basin.AddBox(new Vector3(x + w / 2, -depth / 2, z + d + t / 2), new Vector3(w + 2 * t, depth, t), Faces.NegZ);
-            basin.AddBox(new Vector3(x - t / 2, -depth / 2, z + d / 2), new Vector3(t, depth, d), Faces.PosX);
-            basin.AddBox(new Vector3(x + w + t / 2, -depth / 2, z + d / 2), new Vector3(t, depth, d), Faces.NegX);
+            float wx0 = x - (Open('W') ? 0f : t), wx1 = x + w + (Open('E') ? 0f : t);
+            foreach (var (a, b) in Pieces('S', wx0, wx1, 0f))
+            {
+                basin.AddBox(new Vector3((a + b) / 2, -depth / 2, z - t / 2), new Vector3(b - a, depth, t), Faces.PosZ);
+                Collider(new Vector3((a + b) / 2, -depth / 2, z - t / 2), new Vector3(b - a, depth, t));
+            }
+            foreach (var (a, b) in Pieces('N', wx0, wx1, 0f))
+            {
+                basin.AddBox(new Vector3((a + b) / 2, -depth / 2, z + d + t / 2), new Vector3(b - a, depth, t), Faces.NegZ);
+                Collider(new Vector3((a + b) / 2, -depth / 2, z + d + t / 2), new Vector3(b - a, depth, t));
+            }
+            foreach (var (a, b) in Pieces('W', z, z + d, 0f))
+            {
+                basin.AddBox(new Vector3(x - t / 2, -depth / 2, (a + b) / 2), new Vector3(t, depth, b - a), Faces.PosX);
+                Collider(new Vector3(x - t / 2, -depth / 2, (a + b) / 2), new Vector3(t, depth, b - a));
+            }
+            foreach (var (a, b) in Pieces('E', z, z + d, 0f))
+            {
+                basin.AddBox(new Vector3(x + w + t / 2, -depth / 2, (a + b) / 2), new Vector3(t, depth, b - a), Faces.NegX);
+                Collider(new Vector3(x + w + t / 2, -depth / 2, (a + b) / 2), new Vector3(t, depth, b - a));
+            }
             MeshObject($"{name}Basin", basin, tile, 1f);
 
             var rimMesh = new BackroomsMeshFactory();
-            rimMesh.AddBox(new Vector3(x + w / 2, rimH / 2, z - rim / 2), new Vector3(w + 2 * rim, rimH, rim), Faces.PosY | Faces.PosZ | Faces.NegZ);
-            rimMesh.AddBox(new Vector3(x + w / 2, rimH / 2, z + d + rim / 2), new Vector3(w + 2 * rim, rimH, rim), Faces.PosY | Faces.NegZ | Faces.PosZ);
-            rimMesh.AddBox(new Vector3(x - rim / 2, rimH / 2, z + d / 2), new Vector3(rim, rimH, d), Faces.PosY | Faces.PosX | Faces.NegX);
-            rimMesh.AddBox(new Vector3(x + w + rim / 2, rimH / 2, z + d / 2), new Vector3(rim, rimH, d), Faces.PosY | Faces.NegX | Faces.PosX);
+            float rx0 = x - (Open('W') ? 0f : rim), rx1 = x + w + (Open('E') ? 0f : rim);
+            foreach (var (a, b) in Pieces('S', rx0, rx1, 0f))
+                rimMesh.AddBox(new Vector3((a + b) / 2, rimH / 2, z - rim / 2), new Vector3(b - a, rimH, rim), Faces.PosY | Faces.PosZ | Faces.NegZ | Faces.PosX | Faces.NegX);
+            foreach (var (a, b) in Pieces('N', rx0, rx1, 0f))
+                rimMesh.AddBox(new Vector3((a + b) / 2, rimH / 2, z + d + rim / 2), new Vector3(b - a, rimH, rim), Faces.PosY | Faces.NegZ | Faces.PosZ | Faces.PosX | Faces.NegX);
+            foreach (var (a, b) in Pieces('W', z, z + d, rim))
+                rimMesh.AddBox(new Vector3(x - rim / 2, rimH / 2, (a + b) / 2), new Vector3(rim, rimH, b - a), Faces.PosY | Faces.PosX | Faces.NegX | Faces.PosZ | Faces.NegZ);
+            foreach (var (a, b) in Pieces('E', z, z + d, rim))
+                rimMesh.AddBox(new Vector3(x + w + rim / 2, rimH / 2, (a + b) / 2), new Vector3(rim, rimH, b - a), Faces.PosY | Faces.NegX | Faces.PosX | Faces.PosZ | Faces.NegZ);
             MeshObject($"{name}Rim", rimMesh, coping, 3f);
 
             Collider(new Vector3(x + w / 2, -depth - 0.1f, z + d / 2), new Vector3(w, 0.2f, d));
-            Collider(new Vector3(x + w / 2, -depth / 2, z - t / 2), new Vector3(w + 2 * t, depth, t));
-            Collider(new Vector3(x + w / 2, -depth / 2, z + d + t / 2), new Vector3(w + 2 * t, depth, t));
-            Collider(new Vector3(x - t / 2, -depth / 2, z + d / 2), new Vector3(t, depth, d));
-            Collider(new Vector3(x + w + t / 2, -depth / 2, z + d / 2), new Vector3(t, depth, d));
-
             var waterMesh = new BackroomsMeshFactory();
             waterMesh.AddHorizontalRect(x, z, x + w, z + d, waterLevel, faceDown: false);
             var waterGo = MeshObject($"{name}Water", waterMesh, water, 1f, lightmapped: false);
@@ -125,6 +157,33 @@ namespace Backrooms.EditorTools.World
             wr.shadowCastingMode = ShadowCastingMode.Off;
             GameObjectUtility.SetStaticEditorFlags(waterGo, StaticEditorFlags.BatchingStatic);
         }
+
+        // 수조 안 입수 계단: (x, z) = 수조 가장자리 위 계단 가운데, (dx, dz) = 물 안쪽 방향(축 하나만 ±1).
+        // 한 단 높이를 플레이어가 그냥 걸어 오를 수 있는 0.2m 이하로 나눠, 빠져도 점프 없이 걸어 나올 수 있게 한다.
+        public void PoolSteps(string name, float x, float z, float width, float depth, int dx, int dz, Material mat, Transform parent = null)
+        {
+            const float tread = 0.34f;
+            int n = Mathf.CeilToInt(depth / 0.2f);
+            float rise = depth / n;
+            var steps = new BackroomsMeshFactory();
+            bool alongX = dx != 0; // 계단이 x 방향으로 내려가면 폭은 z 방향
+            for (int i = 0; i < n - 1; i++)
+            {
+                float top = -(i + 1) * rise;
+                float mid = (i + 0.5f) * tread;
+                var c = new Vector3(x + dx * mid, (top - depth) / 2, z + dz * mid);
+                var size = alongX ? new Vector3(tread, top + depth, width) : new Vector3(width, top + depth, tread);
+                steps.AddBox(c, size, Faces.All & ~Faces.NegY);
+                Collider(c, size);
+                // 단 끝 미끄럼 방지 줄 (어두운 띠)
+                var nose = new Vector3(x + dx * (i + 1) * tread - dx * 0.03f, top + 0.004f, z + dz * (i + 1) * tread - dz * 0.03f);
+                Box("StepNose", nose, alongX ? new Vector3(0.06f, 0.008f, width) : new Vector3(width, 0.008f, 0.06f), StepNoseMaterial(), parent ?? Details);
+            }
+            MeshObject(name, steps, mat, 1f, parent);
+        }
+
+        Material stepNose;
+        Material StepNoseMaterial() => stepNose != null ? stepNose : stepNose = WorldAssets.Lit(AssetFolder, "PoolStepNoseMaterial", new Color(0.16f, 0.2f, 0.19f), smoothness: 0.5f);
 
         bool IsInside(float x, float z)
         {

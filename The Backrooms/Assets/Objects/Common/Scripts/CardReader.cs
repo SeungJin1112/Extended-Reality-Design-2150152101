@@ -14,7 +14,7 @@ namespace Backrooms
         public Material ledIdle, ledGranted, ledDenied;
         public XRSimpleInteractable panel;
         public string hintSpeaker = "";
-        [TextArea(2, 3)] public string hint = "출입 카드가 있어야 열리는 것 같다. 근처 서랍을 뒤져 보자.";
+        [TextArea(2, 3)] public string hint = "출입 카드가 있어야 열리는 것 같다. 이 층 어딘가의 서랍장을 뒤져 보자.";
 
         AudioSource sfx;
         float deniedUntil, lastDeny = -10f, blink;
@@ -33,8 +33,8 @@ namespace Backrooms
             sfx.dopplerLevel = 0f;
             if (panel != null)
             {
+                NearOnly.Apply(panel, 0.15f);
                 panel.selectEntered.AddListener(OnPanelPressed);
-                panel.activated.AddListener(OnPanelActivated);
             }
         }
 
@@ -42,22 +42,21 @@ namespace Backrooms
         {
             if (panel == null) return;
             panel.selectEntered.RemoveListener(OnPanelPressed);
-            panel.activated.RemoveListener(OnPanelActivated);
         }
 
         void OnPanelPressed(SelectEnterEventArgs args) => PressWithoutCard();
-        void OnPanelActivated(ActivateEventArgs args) => PressWithoutCard();
 
+        // 카드 몸체가 감지 영역에 실제로 들어와야 승인된다. (손에 들고 대거나, 그냥 올려 놓아도 된다)
         void OnTriggerEnter(Collider other)
         {
             if (Granted) return;
             if (other.GetComponentInParent<Keycard>() != null) Grant();
         }
 
+        // 데스크톱: 빈손(또는 카드가 영역에 안 닿은 채)으로 리더기를 건드렸을 때
         public void Interact(DesktopPlayerControls player)
         {
-            if (player.Held is Keycard card && card != null) Grant();
-            else PressWithoutCard();
+            if (!Granted && !(player.Held is Keycard)) PressWithoutCard();
         }
 
         public void Grant()

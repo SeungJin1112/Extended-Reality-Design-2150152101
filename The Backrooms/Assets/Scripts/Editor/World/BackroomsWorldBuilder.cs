@@ -29,7 +29,7 @@ namespace Backrooms.EditorTools.World
         {
             new ZoneDef { Name = "Zone00ResearchBase", Build = l => ZoneResearchBase.Build("Zone00ResearchBase", new Vector3(0, 0, 0), false, l), Fog = new Color(0.1f, 0.11f, 0.12f), Background = new Color(0.05f, 0.055f, 0.06f), FogStart = 10f, FogEnd = 70f, Far = 90f },
             new ZoneDef { Name = "Zone01Level0", Build = l => ZoneLevel0.Build("Zone01Level0", new Vector3(100, 0, 0), l), Fog = new Color(0.4f, 0.4f, 0.29f), Background = new Color(0.4f, 0.4f, 0.29f), FogStart = 5f, FogEnd = 36f, Far = 45f },
-            new ZoneDef { Name = "Zone02AmusementPark", Build = l => ZoneAmusementPark.Build("Zone02AmusementPark", new Vector3(200, 0, 0)), Fog = new Color(0.08f, 0.06f, 0.14f), Background = new Color(0.03f, 0.02f, 0.07f), FogStart = 18f, FogEnd = 90f, Far = 110f },
+            new ZoneDef { Name = "Zone02AmusementPark", Build = l => ZoneAmusementPark.Build("Zone02AmusementPark", new Vector3(200, 0, 0)), Fog = new Color(0.08f, 0.06f, 0.14f), Background = new Color(0.03f, 0.02f, 0.07f), FogStart = 10f, FogEnd = 70f, Far = 95f },
             new ZoneDef { Name = "Zone03PoolRooms", Build = l => ZonePoolRooms.Build("Zone03PoolRooms", new Vector3(300, 0, 0)), Fog = new Color(0.1f, 0.13f, 0.11f), Background = new Color(0.06f, 0.08f, 0.07f), FogStart = 6f, FogEnd = 48f, Far = 60f },
             new ZoneDef { Name = "Zone04ResearchBaseEmpty", Build = l => ZoneResearchBase.Build("Zone04ResearchBaseEmpty", new Vector3(400, 0, 0), true, l), Fog = new Color(0.18f, 0.19f, 0.21f), Background = new Color(0.18f, 0.19f, 0.21f), FogStart = 8f, FogEnd = 55f, Far = 70f },
         };
@@ -75,6 +75,68 @@ namespace Backrooms.EditorTools.World
 
         public static void BuildAndBake() => Build(true);
 
+        // 일부 구역만 다시 만들기 (EditorJobBridge에서 호출). 나머지 구역 씬은 그대로 둔다.
+        public static void RebuildParkAndPool() => BuildOnly(false, "Zone02AmusementPark", "Zone03PoolRooms");
+        // 배치 모드: 놀이공원 재생성 · 굽기 → 구역 이벤트 재배치 → 확인 사진 → 종료
+        public static void BatchParkAll()
+        {
+            try
+            {
+                RebuildParkAndBakeIt();
+                ZoneEvents.ApplyToScenes();
+                MonsterPreview.ParkViews();
+                EditorApplication.Exit(0);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        public static void RebuildParkAndBakeIt()
+        {
+            BuildOnly(false, "Zone02AmusementPark");
+            BakeZone(ZoneScenePath("Zone02AmusementPark"));
+            OpenWorld();
+        }
+        public static void RebuildPoolAndBakeIt()
+        {
+            BuildOnly(false, "Zone03PoolRooms");
+            BakeZone(ZoneScenePath("Zone03PoolRooms"));
+            OpenWorld();
+        }
+        public static void BakeParkAndPool()
+        {
+            foreach (var z in new[] { "Zone02AmusementPark", "Zone03PoolRooms" }) BakeZone(ZoneScenePath(z));
+            OpenWorld();
+        }
+
+        // 배치 모드: 놀이공원만 다시 만들고, 놀이공원 · 수영장을 하나씩 굽는다.
+        public static void BatchRebuildParkAndBake()
+        {
+            try
+            {
+                BuildOnly(false, "Zone02AmusementPark");
+                BakeParkAndPool();
+                ZoneAmusementPark.RefreshMaterials();
+                EditorApplication.Exit(0);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        static void BuildOnly(bool bake, params string[] zones)
+        {
+            var prev = Environment.GetEnvironmentVariable("BACKROOMS_ONLY_ZONES");
+            Environment.SetEnvironmentVariable("BACKROOMS_ONLY_ZONES", string.Join(",", zones));
+            try { Build(bake); }
+            finally { Environment.SetEnvironmentVariable("BACKROOMS_ONLY_ZONES", prev); }
+        }
+
         public static void BuildBakeAndCapture()
         {
             Build(Environment.GetEnvironmentVariable("BACKROOMS_SKIP_BAKE") != "1");
@@ -115,6 +177,7 @@ namespace Backrooms.EditorTools.World
                 atmo.applyOnStart = i == 0;
                 atmo.fogColor = def.Fog; atmo.backgroundColor = def.Background;
                 atmo.fogStart = def.FogStart; atmo.fogEnd = def.FogEnd; atmo.farClip = def.Far;
+                if (def.Name == "Zone02AmusementPark") atmo.skybox = ZoneAmusementPark.NightSky();
                 ApplyFog(atmo.fogColor, atmo.fogStart, atmo.fogEnd);
                 if (i == 0)
                 {
@@ -343,7 +406,7 @@ namespace Backrooms.EditorTools.World
                 var entry = markers != null ? markers.Find("EntryPoint") : null;
                 if (entry == null) continue;
                 ApplyFog(atmo.fogColor, atmo.fogStart, atmo.fogEnd);
-                cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = atmo.backgroundColor; cam.farClipPlane = atmo.farClip;
+                atmo.ApplyTo(cam);
 
                 var b = ZoneBounds(root);
                 var views = new List<(string, Vector3, Quaternion)>

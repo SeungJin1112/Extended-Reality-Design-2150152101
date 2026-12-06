@@ -1,27 +1,27 @@
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
-using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
 namespace Backrooms
 {
-    // 손잡이를 잡고 당기면 손을 따라 빠져나오는 서랍. (캐비닛 기준 로컬 +Z 방향으로 열림)
-    // 트리거(Activate)나 데스크톱 E키로는 한 번에 열고 닫는다.
-    public class DrawerController : MonoBehaviour, IPlayerInteractable
+    // 손잡이를 직접 잡고 당겨야 빠져나오는 서랍. (캐비닛 기준 로컬 +Z 방향으로 열림)
+    // VR: 손잡이 가까이에서 그립 → 손을 따라 움직인다. 멀리서 레이로는 잡을 수 없다. (NearOnly)
+    // 데스크톱: 좌클릭을 누른 채 뒤로 물러나거나 마우스를 당기면 열린다.
+    public class DrawerController : MonoBehaviour, IHandGrabbable
     {
         public Transform handle;
         public float travel = 0.4f;
-        public float speed = 1.6f;
         public AudioClip slideClip;
 
         XRSimpleInteractable interactable;
-        IXRSelectInteractor holder;
+        Transform hand;
         AudioSource sfx;
         Vector3 closedLocal;
-        float offset, target, grabOffset, movedSinceSound;
+        float offset, grabOffset, velocity, movedSinceSound;
 
         public bool IsOpen => offset > travel * 0.5f;
         public float Openness => travel > 0f ? offset / travel : 0f;
+        public bool Held => hand != null;
 
         void Awake()
         {
@@ -30,9 +30,9 @@ namespace Backrooms
             if (handle == null) { enabled = false; return; }
             interactable = handle.GetComponent<XRSimpleInteractable>();
             if (interactable == null) interactable = handle.gameObject.AddComponent<XRSimpleInteractable>();
+            NearOnly.Apply(interactable);
             interactable.selectEntered.AddListener(OnGrab);
             interactable.selectExited.AddListener(OnRelease);
-            interactable.activated.AddListener(OnActivate);
 
             sfx = gameObject.AddComponent<AudioSource>();
             sfx.playOnAwake = false;
@@ -47,7 +47,6 @@ namespace Backrooms
             if (interactable == null) return;
             interactable.selectEntered.RemoveListener(OnGrab);
             interactable.selectExited.RemoveListener(OnRelease);
-            interactable.activated.RemoveListener(OnActivate);
         }
 
         // 캐비닛 기준으로 world 위치가 서랍 축(+Z)에서 얼마나 앞에 있는지
@@ -58,37 +57,38 @@ namespace Backrooms
             return local.z - closedLocal.z;
         }
 
-        void OnGrab(SelectEnterEventArgs args)
+        void OnGrab(SelectEnterEventArgs args) => BeginHandGrab(args.interactorObject.GetAttachTransform(interactable));
+        void OnRelease(SelectExitEventArgs args) => EndHandGrab(null);
+
+        public void BeginHandGrab(Transform grabbingHand)
         {
-            holder = args.interactorObject;
-            grabOffset = AxisValue(holder.GetAttachTransform(interactable).position) - offset;
+            if (grabbingHand == null) return;
+            hand = grabbingHand;
+            grabOffset = AxisValue(hand.position) - offset;
         }
 
-        void OnRelease(SelectExitEventArgs args)
+        public void EndHandGrab(Transform releasingHand)
         {
-            if (args.interactorObject == holder) holder = null;
+            if (releasingHand == null || releasingHand == hand) hand = null;
         }
-
-        void OnActivate(ActivateEventArgs args) => Toggle();
-
-        public void Interact(DesktopPlayerControls player) => Toggle();
-
-        public void Toggle()
-        {
-            if (target > travel * 0.5f) Close();
-            else Open();
-        }
-
-        public void Open() => target = travel;
-        public void Close() => target = 0f;
 
         void Update()
         {
-            if (holder != null)
-                target = Mathf.Clamp(AxisValue(holder.GetAttachTransform(interactable).position) - grabOffset, 0f, travel);
-
             float before = offset;
-            offset = Mathf.MoveTowards(offset, target, speed * Time.deltaTime);
+            if (hand != null)
+            {
+                float target = Mathf.Clamp(AxisValue(hand.position) - grabOffset, 0f, travel);
+                // 손을 따라가되 너무 순간이동하지 않게 (레일 마찰감)
+                offset = Mathf.MoveTowards(offset, target, 2.5f * Time.deltaTime);
+                velocity = (offset - before) / Mathf.Max(Time.deltaTime, 1e-4f);
+            }
+            else if (Mathf.Abs(velocity) > 0.01f)
+            {
+                // 놓은 뒤에는 조금 미끄러지다 멈춘다.
+                offset = Mathf.Clamp(offset + velocity * Time.deltaTime, 0f, travel);
+                velocity = Mathf.MoveTowards(velocity, 0f, 3f * Time.deltaTime);
+                if (offset <= 0f || offset >= travel) velocity = 0f;
+            }
             transform.localPosition = closedLocal + Vector3.forward * offset;
 
             // 일정 거리 이상 움직이기 시작할 때 한 번만 미끄러지는 소리를 낸다.

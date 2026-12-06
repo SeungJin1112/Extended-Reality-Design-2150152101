@@ -7,15 +7,15 @@ Player/ResearchBase                 2          0      0      2
 Player/Level0                       -
 Player/AmusementPark                -
 Player/PoolRooms                    -
-Structure/Common                   16         58      8     82
+Structure/Common                   16         58     14     88
 Structure/ResearchBase             10         58      8     76
 Structure/Level0                    7         54      8     69
 Structure/AmusementPark            12         65      8     85
 Structure/PoolRooms                 2         67      8     77
-Objects/Common                     65          1      0     66
+Objects/Common                     69          1      0     70
 Objects/ResearchBase               69          0      0     69
 Objects/Level0                     62          0      0     62
 Objects/AmusementPark              62          0      0     62
 Objects/PoolRooms                  68          0      0     68
 
-Total: 728
+Total: 738

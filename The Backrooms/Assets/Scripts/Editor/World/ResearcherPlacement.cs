@@ -32,8 +32,8 @@ namespace Backrooms.EditorTools.World
             // 균열 곁복도: 둘이 마주 보고 이야기 (한 명은 말하고, 한 명은 고개를 저음)
             ("Researcher_Talker",    17.3f, 28.35f, 90f, "Arguing",     0.00f, Stance.Record),
             ("Researcher_Listener",  18.45f, 28.35f, 270f, "ShakeHead", 0.25f, Stance.Stand),
-            // 균열 바로 앞: 혼자 떨어져 바닥 잔해를 붙잡고 있다가, 일어나 주변을 둘러보고 다시 앉기를 반복
-            ("Researcher_Inspector", 23.95f, 28.55f, 185f, "Inspect", 0.00f, Stance.Crouch),
+            // 균열 바로 앞: 혼자 떨어져 앉아 바닥 잔해를 계속 붙잡고 있다 (일어나지 않는다)
+            ("Researcher_Inspector", 23.95f, 28.55f, 185f, "HoldingDown", 0.00f, Stance.Crouch),
         };
 
         static readonly string[] AnimKeys = { "Idle", "LookAround", "LookAround2", "Arguing", "ShakeHead", "HoldingDown" };
@@ -292,6 +292,20 @@ namespace Backrooms.EditorTools.World
             Object.DestroyImmediate(camGo);
             Object.DestroyImmediate(rt);
             Debug.Log($"[Backrooms] 연구원 미리보기 저장: {dir}");
+        }
+
+        // Play 중이면 Play가 끝난 직후 배치한다. (EditorJobBridge용)
+        static void PlaceWhenEditing()
+        {
+            if (!EditorApplication.isPlaying) { PlaceFromMenu(); return; }
+            void Handler(PlayModeStateChange s)
+            {
+                if (s != PlayModeStateChange.EnteredEditMode) return;
+                EditorApplication.playModeStateChanged -= Handler;
+                EditorApplication.delayCall += PlaceFromMenu;
+            }
+            EditorApplication.playModeStateChanged += Handler;
+            Debug.Log("[Backrooms] Play 중이라 Play가 끝나면 연구원을 다시 배치합니다.");
         }
 
         [MenuItem("Backrooms/6. Place Researchers", priority = 22)]
