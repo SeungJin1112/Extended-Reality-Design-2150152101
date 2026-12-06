@@ -147,6 +147,9 @@ namespace Backrooms
 
         IEnumerator FinishArrival()
         {
+            // 구역이 켜진 바로 그 프레임에 바꾼 글자는 b 스프라이트(보조 메시)가 빠진 채 남을 수 있어, 한 프레임 뒤 다시 그린다.
+            yield return null;
+            Redraw();
             yield return new WaitForSeconds(2.2f);
             yield return Flicker(0.6f);
             if (motorAudio != null) motorAudio.Stop();
@@ -228,11 +231,21 @@ namespace Backrooms
             }
         }
 
+        void Redraw()
+        {
+            if (floorTexts == null) return;
+            foreach (var t in floorTexts)
+                if (t != null && t.isActiveAndEnabled) t.ForceMeshUpdate(true, true);
+        }
+
         void ShowFloor(string label, string arrow)
         {
             if (floorTexts != null)
                 foreach (var t in floorTexts)
-                    if (t != null) t.text = string.IsNullOrEmpty(basementGlyph) ? label : label.Replace("B", basementGlyph);
+                {
+                    if (t == null) continue;
+                    t.text = string.IsNullOrEmpty(basementGlyph) ? label : label.Replace("B", basementGlyph);
+                }
             if (downArrows != null)
                 foreach (var a in downArrows)
                     if (a != null) a.SetActive(!string.IsNullOrEmpty(arrow));

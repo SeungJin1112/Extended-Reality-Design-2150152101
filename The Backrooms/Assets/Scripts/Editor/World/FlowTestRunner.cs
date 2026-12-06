@@ -246,13 +246,26 @@ namespace Backrooms.EditorTools.World
                 Check(!player.AimedInReach, $"[{zone}] 3m 밖에서는 손이 닿지 않음");
                 Teleport(Flat(cab.position + cab.forward * 0.95f, root), -cab.forward);
                 yield return 0.2f;
+                // 낮은 서랍의 카드는 서서는 손이 닿지 않으므로, 실제 플레이처럼 웅크린 뒤(C) 손을 뻗는다.
+                bool low = card.transform.position.y < player.transform.position.y + 0.6f;
+                if (low)
+                {
+                    player.SimulateCrouch(true);
+                    yield return 0.8f;
+                }
                 player.LookAt(card.transform.position);
                 yield return 0.1f;
-                Check(player.AimedTarget == card && player.AimedInReach, $"[{zone}] 카드 조준 ({player.AimedTarget?.name})");
+                float cardDist = Vector3.Distance(Camera.main.transform.position, card.transform.position);
+                Check(player.AimedTarget == card && player.AimedInReach, $"[{zone}] 카드 조준 ({player.AimedTarget?.name}, {cardDist:0.00}m/{player.armReach:0.00}m{(low ? ", 웅크림" : "")})");
                 player.SimulatePress(true);
                 yield return 0.5f;
                 player.SimulatePress(false);
                 yield return 0.3f;
+                if (low)
+                {
+                    player.SimulateCrouch(false);
+                    yield return 0.8f;
+                }
                 Check(card.Taken && player.Held == card, $"[{zone}] 카드 집기");
                 Shot($"{i}_5_HoldingCard", 12f);
 

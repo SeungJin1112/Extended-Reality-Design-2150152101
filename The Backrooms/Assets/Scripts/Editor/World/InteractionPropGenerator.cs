@@ -598,7 +598,9 @@ namespace Backrooms.EditorTools.World
                 foreach (var t in outside.GetComponentsInChildren<TMP_Text>(true)) texts.Add(t);
                 foreach (var t in texts) { t.text = ""; t.enableWordWrapping = false; }
                 ctrl.floorTexts = texts.ToArray();
-                ctrl.basementGlyph = "-"; // 디지털 폰트는 B·b가 8처럼 보여서 지하 층을 -3, -4 … 로 표시
+                // 디지털 폰트의 B는 8과 같아 보여서, 같은 폰트의 "6"에서 윗획을 지운 7세그먼트 b 스프라이트로 B3, B4 … 를 표시
+                ElevatorFloorGlyph.Build();
+                ctrl.basementGlyph = ElevatorFloorGlyph.Tag;
 
                 // 바깥 문 · 문틀은 구역의 어두운 조명 아래에 놓이므로, 금속감을 줄인 사본 재질을 쓴다. (원본 QA 재질은 그대로 둔다)
                 var landingMat = LandingMaterial();
