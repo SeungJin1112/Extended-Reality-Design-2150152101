@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Backrooms — 기술 발표 문서</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{
+  --bg:#0d0d0a; --bg2:#121210; --surface:#17160f; --surface2:#1e1d15; --line:#2d2b20; --line2:#3a372a;
+  --text:#ecebe3; --muted:#a6a28c; --dim:#77735f;
+  --accent:#d6c66b; --accent-ink:#242218; --teal:#5fd3b8; --pink:#f2a2c0; --blue:#7fb2ff; --red:#ff6b5e; --violet:#b9a2ff;
+  --r:14px; --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, "D2Coding", monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; scroll-padding-top:24px}
+body{margin:0; background:var(--bg); color:var(--text); font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; font-size:16px; line-height:1.72; letter-spacing:-0.01em; -webkit-font-smoothing:antialiased}
+a{color:var(--accent); text-decoration:none} a:hover{text-decoration:underline}
+code,kbd{font-family:var(--mono); font-size:.86em}
+code{background:#24231a; border:1px solid var(--line); padding:.08em .4em; border-radius:6px; color:#f1e7a8; white-space:nowrap}
+kbd{background:#2a281d; border:1px solid var(--line2); border-bottom-width:2px; padding:.05em .45em; border-radius:6px}
+pre{font-family:var(--mono); font-size:13px; line-height:1.6; background:#0a0a08; border:1px solid var(--line); border-radius:12px; padding:16px 18px; overflow:auto; margin:14px 0}
+pre code{background:none; border:0; padding:0; white-space:pre; color:#ddd9c4}
+.c-k{color:#e6b673}.c-t{color:#7fd1c7}.c-s{color:#b5d68a}.c-c{color:#6c6957; font-style:italic}.c-n{color:#d4a0ff}
+#progress{position:fixed; top:0; left:0; height:3px; width:0; background:linear-gradient(90deg,var(--accent),var(--teal)); z-index:50}
+
+/* layout */
+.wrap{display:grid; grid-template-columns:270px minmax(0,1fr); min-height:100vh}
+aside{position:sticky; top:0; height:100vh; overflow:auto; border-right:1px solid var(--line); background:linear-gradient(180deg,#11110d,#0d0d0a); padding:26px 18px 40px}
+aside .brand{display:flex; align-items:center; gap:10px; margin:0 6px 22px}
+aside .brand b{font-size:15px; letter-spacing:.02em}
+aside .brand span{display:inline-grid; place-items:center; width:30px; height:30px; border-radius:8px; background:var(--accent); color:var(--accent-ink); font-weight:800; font-size:14px}
+aside nav a{display:flex; gap:10px; align-items:baseline; padding:6px 10px; border-radius:8px; color:var(--muted); font-size:14px; line-height:1.4}
+aside nav a i{font-style:normal; font-family:var(--mono); font-size:11px; color:var(--dim); min-width:18px}
+aside nav a:hover{background:var(--surface); color:var(--text); text-decoration:none}
+aside nav a.on{background:var(--surface2); color:var(--accent)}
+aside nav a.on i{color:var(--accent)}
+aside .tools{margin:22px 6px 0; display:flex; flex-direction:column; gap:8px}
+button.btn{all:unset; cursor:pointer; font-size:13px; padding:8px 12px; border:1px solid var(--line2); border-radius:9px; color:var(--muted); text-align:center}
+button.btn:hover{border-color:var(--accent); color:var(--accent)}
+main{padding:0 56px 120px; min-width:0}
+main > section, main > footer, .hero > *{max-width:1120px}
+
+/* hero */
+.hero{position:relative; margin:0 -56px; padding:84px 56px 64px; border-bottom:1px solid var(--line); overflow:hidden;
+  background:
+   radial-gradient(1200px 400px at 85% -10%, rgba(214,198,107,.18), transparent 60%),
+   radial-gradient(700px 300px at 0% 120%, rgba(95,211,184,.10), transparent 60%),
+   repeating-linear-gradient(90deg, rgba(214,198,107,.045) 0 1px, transparent 1px 64px),
+   repeating-linear-gradient(0deg, rgba(214,198,107,.045) 0 1px, transparent 1px 64px), var(--bg2)}
+.hero .eyebrow{font-family:var(--mono); color:var(--accent); font-size:12px; letter-spacing:.2em; text-transform:uppercase}
+.hero h1{font-size:clamp(38px,5.4vw,64px); line-height:1.05; margin:14px 0 14px; letter-spacing:-0.035em; font-weight:800}
+.hero h1 em{font-style:normal; color:var(--accent)}
+.hero p.lead{font-size:18px; color:#cfcbb6; max-width:760px; margin:0}
+.chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:26px}
+.chip{font-size:12.5px; padding:5px 11px; border-radius:999px; border:1px solid var(--line2); color:#d9d5c0; background:rgba(0,0,0,.25)}
+.chip b{color:var(--accent); font-weight:600}
+.stats{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:34px}
+.stat{background:rgba(23,22,15,.75); border:1px solid var(--line); border-radius:var(--r); padding:16px 18px; backdrop-filter:blur(4px)}
+.stat b{display:block; font-size:30px; line-height:1.1; font-weight:800; letter-spacing:-0.03em}
+.stat span{font-size:13px; color:var(--muted)}
+
+/* sections */
+section{padding-top:64px}
+.sec-head{display:flex; align-items:baseline; gap:14px; margin-bottom:6px}
+.sec-head .no{font-family:var(--mono); color:var(--accent-ink); background:var(--accent); font-size:12px; font-weight:700; padding:3px 8px; border-radius:6px}
+h2{font-size:30px; letter-spacing:-0.03em; margin:0; line-height:1.25}
+h2 + .sub, .sub{color:var(--muted); margin:6px 0 22px}
+h3{font-size:20px; margin:38px 0 10px; letter-spacing:-0.02em}
+h4{font-size:16.5px; margin:0}
+p{margin:10px 0}
+ul,ol{padding-left:22px; margin:8px 0} li{margin:3px 0}
+hr{border:0; border-top:1px solid var(--line); margin:40px 0}
+.muted{color:var(--muted)}
+.small{font-size:13.5px}
+
+/* cards & grids */
+.grid{display:grid; gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:18px 20px}
+.card h4{display:flex; align-items:center; gap:8px; margin-bottom:6px}
+.card p{color:#d3cfba; font-size:14.5px; margin:6px 0 0}
+.card .k{font-family:var(--mono); font-size:11px; color:var(--dim); letter-spacing:.08em; text-transform:uppercase}
+.dot{width:9px; height:9px; border-radius:50%; display:inline-block; background:var(--accent)}
+
+.callout{border:1px solid var(--line2); border-left:4px solid var(--accent); background:linear-gradient(90deg,rgba(214,198,107,.08),transparent 70%); border-radius:10px; padding:14px 18px; margin:18px 0}
+.callout.q{border-left-color:var(--teal); background:linear-gradient(90deg,rgba(95,211,184,.08),transparent 70%)}
+.callout.w{border-left-color:var(--red); background:linear-gradient(90deg,rgba(255,107,94,.08),transparent 70%)}
+.callout b.t{display:block; font-size:13px; letter-spacing:.06em; color:var(--accent); margin-bottom:4px}
+.callout.q b.t{color:var(--teal)} .callout.w b.t{color:var(--red)}
+
+/* tables */
+.tbl{overflow:auto; border:1px solid var(--line); border-radius:12px; margin:14px 0}
+table{border-collapse:collapse; width:100%; font-size:14px}
+th,td{padding:10px 14px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line)}
+th{background:var(--surface2); color:var(--muted); font-weight:600; font-size:12.5px; letter-spacing:.03em; white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td code{white-space:nowrap}
+
+/* flow */
+.flow{display:flex; flex-wrap:wrap; gap:0; margin:18px 0; align-items:stretch}
+.flow .st{flex:1 1 150px; background:var(--surface); border:1px solid var(--line); padding:14px 14px 12px; position:relative; min-width:140px}
+.flow .st:first-child{border-radius:12px 0 0 12px} .flow .st:last-child{border-radius:0 12px 12px 0}
+.flow .st + .st{border-left:0}
+.flow .st .n{font-family:var(--mono); font-size:11px; color:var(--accent)}
+.flow .st b{display:block; font-size:14.5px; margin:2px 0}
+.flow .st span{font-size:12.5px; color:var(--muted); line-height:1.5; display:block}
+.zones .st:nth-child(1){box-shadow:inset 0 3px 0 #9aa4ad}.zones .st:nth-child(2){box-shadow:inset 0 3px 0 #d6c66b}.zones .st:nth-child(3){box-shadow:inset 0 3px 0 #f2a2c0}.zones .st:nth-child(4){box-shadow:inset 0 3px 0 #5fd3b8}.zones .st:nth-child(5){box-shadow:inset 0 3px 0 #6d6a5b}
+
+/* timeline */
+.tl{position:relative; margin:18px 0 8px; padding-left:26px}
+.tl:before{content:""; position:absolute; left:8px; top:6px; bottom:6px; width:2px; background:linear-gradient(var(--accent),var(--teal))}
+.tl .ev{position:relative; margin:0 0 14px}
+.tl .ev:before{content:""; position:absolute; left:-23px; top:7px; width:12px; height:12px; border-radius:50%; background:var(--bg); border:2px solid var(--accent)}
+.tl .ev b{font-size:15px}
+.tl .ev .tm{font-family:var(--mono); font-size:12px; color:var(--teal); margin-left:8px}
+.tl .ev p{margin:2px 0 0; color:#cfcbb6; font-size:14px}
+
+/* tree */
+.tree{font-family:var(--mono); font-size:13px; line-height:1.75; background:#0a0a08; border:1px solid var(--line); border-radius:12px; padding:16px 18px; overflow:auto; white-space:pre}
+.tree .o{color:#ecebe3; font-weight:600}
+.tree .cmp{color:var(--teal)}
+.tree .scr{color:var(--accent)}
+.tree .cm{color:#6c6957}
+
+/* script cards */
+.scripts{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:12px}
+.sc{background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:18px 20px 16px; display:flex; flex-direction:column}
+.sc header{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:2px}
+.sc header h4{font-family:var(--mono); font-size:15.5px; color:var(--accent)}
+.sc .path{font-family:var(--mono); font-size:11px; color:var(--dim); word-break:break-all}
+.sc .one{margin:8px 0 10px; color:#e6e2cc; font-size:14.5px}
+.sc dl{margin:0; display:grid; grid-template-columns:76px 1fr; gap:6px 12px; font-size:13.5px}
+.sc dt{color:var(--dim); font-size:12px; padding-top:2px; white-space:nowrap}
+.sc dd{margin:0; color:#d3cfba}
+.sc .qa{margin-top:12px; padding-top:10px; border-top:1px dashed var(--line2); font-size:13.5px; color:#c9f0e5}
+.sc .qa:before{content:"Q&A 포인트 "; color:var(--teal); font-weight:700; font-size:12px}
+.tag{font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid var(--line2); color:var(--muted); white-space:nowrap}
+.tag.rt{border-color:#4a6b4c; color:#9fdca6}
+.tag.ed{border-color:#6b5a2e; color:#e8cd7a}
+.tag.xr{border-color:#3e5d79; color:#9cc7ff}
+.tag.if{border-color:#5b4a7a; color:#c9b5ff}
+.tag.st{border-color:#5c3e3e; color:#ffb2a8}
+
+/* figures */
+figure{margin:0}
+.shot{border-radius:12px; overflow:hidden; border:1px solid var(--line); background:#000; cursor:zoom-in; position:relative}
+.shot img{display:block; width:100%; height:auto; transition:transform .5s ease}
+.shot:hover img{transform:scale(1.03)}
+figcaption{font-size:12.5px; color:var(--muted); margin-top:6px}
+.shot.square img{aspect-ratio:1/1; object-fit:cover}
+.shot.wide img{aspect-ratio:16/9; object-fit:cover}
+#lb{position:fixed; inset:0; background:rgba(0,0,0,.88); display:none; place-items:center; z-index:100; cursor:zoom-out; padding:30px}
+#lb.on{display:grid}
+#lb img{max-width:96vw; max-height:88vh; border-radius:10px; box-shadow:0 30px 80px rgba(0,0,0,.6)}
+#lb p{color:#ddd; text-align:center; margin-top:12px; font-size:14px}
+
+/* tabs */
+.tabs{display:flex; flex-wrap:wrap; gap:6px; margin:16px 0 0}
+.tabs button{all:unset; cursor:pointer; font-size:13.5px; padding:7px 14px; border-radius:999px; border:1px solid var(--line2); color:var(--muted)}
+.tabs button.on{background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:700}
+.pane{display:none; margin-top:16px} .pane.on{display:block}
+
+/* accordion */
+details{background:var(--surface); border:1px solid var(--line); border-radius:12px; margin:10px 0; overflow:hidden}
+details summary{cursor:pointer; list-style:none; padding:14px 18px; font-weight:600; display:flex; gap:10px; align-items:flex-start}
+details summary::-webkit-details-marker{display:none}
+details summary:before{content:"Q"; font-family:var(--mono); font-size:12px; color:var(--accent-ink); background:var(--teal); border-radius:6px; padding:1px 7px; margin-top:3px}
+details[open] summary{border-bottom:1px solid var(--line); background:var(--surface2)}
+details .ans{padding:12px 20px 16px; color:#d6d2bd; font-size:15px}
+details .ans p:first-child{margin-top:0}
+
+/* glossary */
+.gl-search{width:100%; padding:12px 16px; border-radius:12px; border:1px solid var(--line2); background:var(--surface); color:var(--text); font:inherit; outline:none}
+.gl-search:focus{border-color:var(--accent)}
+.gloss{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:12px}
+.gloss .g{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px 16px}
+.gloss .g b{color:var(--accent); font-size:14.5px}
+.gloss .g p{margin:4px 0 0; font-size:13.5px; color:#d3cfba}
+
+/* where-when matrix */
+.ww td:first-child{white-space:nowrap; font-weight:600; color:var(--text)}
+.ww td:nth-child(2){color:#d3cfba}
+.ww td:nth-child(3){color:#b9e7da}
+.pill{display:inline-block; font-size:11px; padding:1px 8px; border-radius:999px; background:#2a281d; color:var(--muted); margin:2px 4px 2px 0; white-space:nowrap}
+
+.arch{display:grid; grid-template-columns:1fr 60px 1fr; align-items:stretch; gap:0; margin:18px 0}
+.arch .col{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px 18px}
+.arch .col h4{color:var(--accent); margin-bottom:10px}
+.arch .arrow{display:grid; place-items:center; color:var(--accent); font-size:26px}
+.arch .box{border:1px solid var(--line2); border-radius:10px; padding:8px 12px; margin:8px 0; font-size:13.5px; background:#141310}
+.arch .box b{font-family:var(--mono); font-size:12.5px; color:#f1e7a8}
+
+footer{margin-top:80px; padding-top:20px; border-top:1px solid var(--line); color:var(--dim); font-size:13px}
+
+@media (max-width:1100px){ .scripts,.g3,.g4,.gloss{grid-template-columns:repeat(2,minmax(0,1fr))} .stats{grid-template-columns:repeat(2,1fr)} }
+@media (max-width:900px){
+  .wrap{grid-template-columns:1fr} aside{position:static; height:auto; border-right:0; border-bottom:1px solid var(--line)}
+  aside nav{display:flex; flex-wrap:wrap; gap:4px} aside .tools{display:none}
+  main{padding:0 20px 80px} .hero{margin:0 -20px; padding:56px 20px 44px}
+  .scripts,.g2,.g3,.g4,.gloss{grid-template-columns:1fr} .arch{grid-template-columns:1fr} .arch .arrow{transform:rotate(90deg); height:40px}
+}
+@media print{ aside,#progress{display:none} .wrap{grid-template-columns:1fr} details{break-inside:avoid} details:not([open]) .ans{display:block} body{background:#fff; color:#111} }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div class="wrap">
+<aside>
+  <div class="brand"><span>B</span><b>THE BACKROOMS<br><small class="muted" style="font-weight:400">기술 발표 문서</small></b></div>
+  <nav id="toc">
+    <a href="#summary"><i>00</i>30초 요약</a>
+    <a href="#stack"><i>01</i>기술 스택 · 언제 왜 쓰나</a>
+    <a href="#arch"><i>02</i>전체 구조</a>
+    <a href="#scenes"><i>03</i>씬 · 엔티티 계층</a>
+    <a href="#entities"><i>04</i>핵심 엔티티 · 컴포넌트</a>
+    <a href="#flow"><i>05</i>핵심 흐름: 카드 → 엘리베이터</a>
+    <a href="#scripts"><i>06</i>런타임 스크립트 32종</a>
+    <a href="#interaction"><i>07</i>VR 상호작용 설계</a>
+    <a href="#horror"><i>08</i>공포 연출 기술</a>
+    <a href="#generation"><i>09</i>월드 생성 파이프라인</a>
+    <a href="#placement"><i>10</i>배치 로직 상세</a>
+    <a href="#zones"><i>11</i>구역별 설계</a>
+    <a href="#render"><i>12</i>렌더링 · Quest 최적화</a>
+    <a href="#audio"><i>13</i>사운드</a>
+    <a href="#tools"><i>14</i>검증 · 자동화 도구</a>
+    <a href="#trouble"><i>15</i>문제 해결 사례</a>
+    <a href="#qa"><i>16</i>예상 질문 Q&amp;A</a>
+    <a href="#glossary"><i>17</i>용어 사전</a>
+  </nav>
+  <div class="tools">
+    <button class="btn" id="openAll">Q&amp;A 모두 펼치기</button>
+    <button class="btn" onclick="window.print()">인쇄 / PDF 저장</button>
+  </div>
+</aside>
+
+<main>
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <div class="eyebrow">Extended Reality Design · Final Project · Technical Deck</div>
+  <h1>The Backrooms<br><em>기술 · 배치 발표 문서</em></h1>
+  <p class="lead">Meta Quest에서 다섯 개의 층을 직접 걸어 내려가는 VR 공포 체험. 이 문서는 <b>무엇을, 어떤 Unity 기술로, 왜 그렇게</b> 만들었는지를 발표와 질의응답에 바로 쓸 수 있게 정리한 것입니다.</p>
+  <div class="chips">
+    <span class="chip"><b>Unity</b> 2022.3.21f1 LTS</span>
+    <span class="chip"><b>URP</b> 14.0.10</span>
+    <span class="chip"><b>XR Interaction Toolkit</b> 3.5.0</span>
+    <span class="chip"><b>OpenXR</b> 1.17.1</span>
+    <span class="chip"><b>Input System</b> 1.19</span>
+    <span class="chip"><b>Target</b> Meta Quest (Android · Vulkan · IL2CPP · ARM64)</span>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>5</b><span>구역 (각각 별도 씬)</span></div>
+    <div class="stat"><b>32</b><span>런타임 스크립트 · 2,835줄</span></div>
+    <div class="stat"><b>28</b><span>에디터 생성 · 검증 도구 · 8,355줄</span></div>
+    <div class="stat"><b>738</b><span>정리된 에셋 (CC0 중심)</span></div>
+  </div>
+</header>
+
+<!-- ============ 00 SUMMARY ============ -->
+<section id="summary">
+  <div class="sec-head"><span class="no">00</span><h2>30초 요약</h2></div>
+  <p class="sub">발표 첫 장에서 그대로 말하면 되는 내용입니다.</p>
+
+  <div class="flow zones">
+    <div class="st"><span class="n">B3 · Zone00</span><b>연구 거점</b><span>튜토리얼. 연구원 · 무전 자막. 균열 너머로 백룸이 보인다.</span></div>
+    <div class="st"><span class="n">B4 · Zone01</span><b>Level 0</b><span>노란 벽지 · 카펫 · 형광등 미로. 검은 형체.</span></div>
+    <div class="st"><span class="n">B5 · Zone02</span><b>밤의 놀이공원</b><span>산울타리 미로 · 놀이기구. 광대 마네킹.</span></div>
+    <div class="st"><span class="n">B6 · Zone03</span><b>풀룸</b><span>타일 수영장 · 수로. 고무오리 탈을 쓴 괴물.</span></div>
+    <div class="st"><span class="n">B3 · Zone04</span><b>텅 빈 거점</b><span>처음 그 장소, 아무도 없다. 엔딩.</span></div>
+  </div>
+
+  <div class="grid g3">
+    <div class="card"><span class="k">Core loop</span><h4>찾고 → 꺼내고 → 대고 → 내려간다</h4><p>구역마다 진짜 카드 캐비닛을 찾아 <b>가운데 서랍</b>을 직접 당겨 카드를 꺼내고, 엘리베이터 옆 리더기에 <b>손으로 가져다 대면</b> 문이 열린다. 목표 층 버튼을 누르면 다음 구역으로.</p></div>
+    <div class="card"><span class="k">Horror</span><h4>"안 볼 때" 일어나는 공포</h4><p>괴물은 쫓아오지 않는다. 플레이어가 <b>보고 있지 않을 때만</b> 등 뒤에 나타나고, 돌아보면 효과음과 함께 들키며, 눈을 떼면 사라진다. 오리 인형도 눈을 돌린 사이 자리를 옮긴다.</p></div>
+    <div class="card"><span class="k">Engineering</span><h4>맵 전체를 코드로 생성</h4><p>벽 · 바닥 · 조명 · 소품 · 엘리베이터 · 캐비닛 · 괴물 자리까지 메뉴 한 번(<code>Backrooms ▸ 2. Build World</code>)으로 다시 만들어진다. NavMesh 동선 점검과 자동 진행 테스트로 검증한다.</p></div>
+  </div>
+
+  <div class="callout"><b class="t">발표 한 줄</b>"VR에서 <u>직접 손을 뻗어야만</u> 진행되는 탐색형 공포 체험이고, 맵과 이벤트 배치를 <u>코드로 생성 · 자동 검증</u>해서 다섯 구역을 일정 안에 만들었습니다."</div>
+</section>
+
+<!-- ============ 01 STACK ============ -->
+<section id="stack">
+  <div class="sec-head"><span class="no">01</span><h2>기술 스택 — 어디서, 언제, 왜 쓰나</h2></div>
+  <p class="sub">질문 받았을 때 "그게 프로젝트 어디에 쓰였냐"를 바로 답할 수 있게 위치까지 적었습니다.</p>
+  <div class="tbl"><table class="ww">
+    <thead><tr><th>기술</th><th>무엇인가 / 언제 쓰나</th><th>이 프로젝트에서 쓰인 곳</th></tr></thead>
+    <tbody>
+      <tr><td>URP (Universal Render Pipeline)</td><td>모바일 · VR용 경량 렌더 파이프라인. Quest 같은 모바일 GPU에서 프레임을 지켜야 할 때.</td><td><code>QuestProjectSetup</code>이 파이프라인 에셋 생성 · Forward 렌더링 · MSAA 4x · HDR 끔 · 실시간 그림자 끔</td></tr>
+      <tr><td>XR Interaction Toolkit 3.5</td><td>VR 상호작용 표준 프레임워크. "잡기 · 누르기 · 이동"을 Interactor(손)와 Interactable(물체)로 나눠 처리.</td><td>카드 <code>XRGrabInteractable</code>, 서랍 손잡이 · 문 · 리더기 패널 · 층 버튼 <code>XRSimpleInteractable</code>, 이동 <code>ContinuousMoveProvider</code></td></tr>
+      <tr><td>OpenXR + XR Management</td><td>헤드셋 제조사와 무관한 표준 런타임. 빌드 대상 기기의 XR 플러그인을 켜는 곳.</td><td>Android · Standalone 모두 OpenXR 로더 지정 (<code>QuestProjectSetup.SetupXRManagement</code>)</td></tr>
+      <tr><td>XR Origin (Starter Assets)</td><td>플레이어 몸통 + 카메라 + 양손 컨트롤러 세트 프리팹. 이동 · 회전 · 점프 · 중력 Provider 포함.</td><td>메인 씬의 <code>PlayerOrigin</code>. 여기에 우리 스크립트 7개를 추가로 붙임</td></tr>
+      <tr><td>Input System</td><td>새 입력 시스템. 키보드 · 마우스 · XR 컨트롤러를 액션 단위로 바인딩.</td><td><code>SprintController</code>(스틱 클릭/Shift), <code>DesktopPlayerControls</code>(WASD · 마우스)</td></tr>
+      <tr><td>Progressive Lightmapper (Baked GI)</td><td>빛을 미리 계산해 텍스처(라이트맵)에 굽는다. 실행 중 계산이 0이라 VR에 유리.</td><td>모든 구역 조명. 해상도 4 texel/m, 최대 1024, AO 켬, 바운스 3 (<code>BackroomsWorldBuilder.ApplyLightingSettings</code>)</td></tr>
+      <tr><td>Light Probe / Reflection Probe</td><td>움직이거나 작은 물체가 구운 빛을 받게 하는 점 샘플 / 주변 반사를 담는 큐브맵.</td><td>모든 구역에 격자로 자동 배치(<code>ZoneKit.LightProbes</code>), 수영장 · 놀이공원에 반사 프로브</td></tr>
+      <tr><td>Post-processing Volume</td><td>화면 전체 후처리. Global/Local 볼륨으로 구역별 색감을 바꿀 수 있다.</td><td>전역: Bloom · Vignette · Film Grain. 구역별 Local Volume로 색 보정(<code>AddZoneGrading</code>)</td></tr>
+      <tr><td>NavMesh (런타임 빌드 API)</td><td>걸을 수 있는 영역 메시와 경로 계산. 보통 AI 이동에 쓰지만…</td><td><b>에디터에서만</b> 사용: 캐비닛 · 괴물 자리 후보 계산, 동선 점검(<code>RouteValidator</code>), 지도 경로(<code>KeyMap</code>)</td></tr>
+      <tr><td>Additive Scene Loading</td><td>여러 씬을 한 번에 겹쳐 로드. 큰 월드를 나눠 관리할 때.</td><td>메인 씬 + 구역 씬 5개 (<code>ZoneSceneLoader</code>), 현재 구역만 활성 (<code>ZoneDirector</code>)</td></tr>
+      <tr><td>Coroutine</td><td>여러 프레임에 걸친 순서 있는 연출(대기 → 실행 → 대기).</td><td>엘리베이터 시퀀스, 페이드, 자막, 엔딩, 형광등 깜빡임</td></tr>
+      <tr><td>Physics Query (Raycast · CheckBox · CheckCapsule)</td><td>보이지 않는 광선/도형으로 "닿는가 · 비어 있는가"를 묻는 것.</td><td>시선 판정(<code>PlayerView</code>), 배치 자리 검사(<code>ZoneEvents</code>), 걷기 점검(<code>WalkCheck</code>)</td></tr>
+      <tr><td>AssetPostprocessor / [InitializeOnLoad] / MenuItem</td><td>에디터 확장. 임포트 규칙 강제, 에디터 시작 시 코드 실행, 메뉴 추가.</td><td>텍스처 ASTC 6x6 · 1024 강제(<code>TextureImportRules</code>), 시작 씬 자동 열기, <code>Backrooms ▸</code> 메뉴</td></tr>
+      <tr><td>TextMeshPro / uGUI World Space Canvas</td><td>3D 공간에 떠 있는 글자 · UI.</td><td>엘리베이터 층 표시, VR 자막 패널, 엔딩 타이틀</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============ 02 ARCH ============ -->
+<section id="arch">
+  <div class="sec-head"><span class="no">02</span><h2>전체 구조 — 두 개의 층</h2></div>
+  <p class="sub">이 프로젝트를 이해하는 가장 중요한 그림입니다. <b>에디터 도구가 씬을 만들고</b>, <b>런타임 스크립트가 그 씬에서 동작</b>합니다.</p>
+  <div class="arch">
+    <div class="col">
+      <h4>① 에디터 단계 (만들 때) · <span class="muted small">Scripts/Editor</span></h4>
+      <div class="box"><b>QuestProjectSetup</b> — 렌더 파이프라인 · Android · OpenXR 설정</div>
+      <div class="box"><b>AssetLibraryProcessor · TextureImportRules</b> — 모은 에셋을 프리팹 · 머티리얼로 정리</div>
+      <div class="box"><b>InteractionPropGenerator</b> — 카드 · 캐비닛 · 엘리베이터 · 괴물 프리팹 생성</div>
+      <div class="box"><b>BackroomsWorldBuilder + Zone*</b> — 구역 5개를 코드로 짓고 씬으로 저장 · 라이트 굽기</div>
+      <div class="box"><b>ZoneEvents · ZoneAudioPlacement</b> — 엘리베이터 · 캐비닛 · 괴물 자리 · 사운드 배치</div>
+      <div class="box"><b>RouteValidator · FlowTestRunner · WalkCheck · KeyMap</b> — 자동 검증</div>
+    </div>
+    <div class="arrow">➜</div>
+    <div class="col">
+      <h4>② 런타임 단계 (플레이할 때) · <span class="muted small">*/Scripts</span></h4>
+      <div class="box"><b>ZoneSceneLoader · ZoneDirector</b> — 구역 씬 로드 · 현재 구역만 켜기 · 이동</div>
+      <div class="box"><b>PlayerOrigin</b> — XR Origin + 이동 · 머리 충돌 · 웅크리기 · 페이드 · 발소리</div>
+      <div class="box"><b>Keycard · DrawerController · CardReader · ElevatorController</b> — 진행 이벤트</div>
+      <div class="box"><b>MannequinPresence · UnseenShifter · PlayerView</b> — "안 볼 때" 공포</div>
+      <div class="box"><b>ZoneAudio · AmbientEmitter · FlickerFixture</b> — 소리 · 조명 연출</div>
+      <div class="box"><b>NarrationSubtitles · EndingSequence</b> — 자막 · 엔딩</div>
+    </div>
+  </div>
+  <div class="callout q"><b class="t">왜 이렇게 나눴나</b>에디터 코드는 빌드에 포함되지 않습니다(<code>Editor</code> 폴더). 그래서 무거운 계산(NavMesh, 수천 번의 Raycast, 메시 합치기)은 <b>만들 때 한 번만</b> 하고, Quest에서는 결과물(씬 · 라이트맵)만 읽습니다. 런타임 스크립트는 가볍게 유지됩니다.</div>
+
+  <h3>폴더 규칙</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>폴더</th><th>들어가는 것</th><th>예</th></tr></thead>
+    <tbody>
+      <tr><td><code>Assets/Player/{구역}</code></td><td>플레이어 · 플레이어가 지니는 것</td><td>DesktopPlayerControls, ScreenFader, NarrationSubtitles</td></tr>
+      <tr><td><code>Assets/Objects/{구역}</code></td><td>사물 · 아이템 · 상호작용 프리팹</td><td>Keycard, KeycardCabinet, Elevator, Monster*</td></tr>
+      <tr><td><code>Assets/Structure/{구역}</code></td><td>구조물 · 공간 · 구역 단위 시스템</td><td>ZoneDirector, ZoneAudio, 벽 · 바닥 머티리얼, BGM</td></tr>
+      <tr><td><code>Assets/Scripts/Editor</code></td><td>에디터 전용 도구 (빌드 제외)</td><td>BackroomsWorldBuilder, ZoneKit, ZoneEvents</td></tr>
+      <tr><td><code>Assets/Scenes</code></td><td>메인 씬 + <code>Zones/</code> 구역 씬 5개 + 구운 라이트맵</td><td>Backrooms.unity, Zone00ResearchBase.unity …</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted">구역 이름은 <code>Common · ResearchBase · Level0 · AmusementPark · PoolRooms</code>, 파일 · 클래스 이름은 PascalCase입니다.</p>
+</section>
+
+<!-- ============ 03 SCENES ============ -->
+<section id="scenes">
+  <div class="sec-head"><span class="no">03</span><h2>씬 · 엔티티 계층 구조</h2></div>
+  <p class="sub">Hierarchy 창에서 보이는 그대로입니다. <span style="color:var(--teal)">청록</span> = Unity 기본 컴포넌트, <span style="color:var(--accent)">노랑</span> = 우리가 만든 스크립트.</p>
+
+  <div class="tabs" data-tabs="scene">
+    <button class="on" data-pane="sc-main">메인 씬 Backrooms.unity</button>
+    <button data-pane="sc-zone">구역 씬 Zone0X.unity</button>
+  </div>
+  <div class="pane on" id="sc-main">
+<div class="tree"><span class="o">Backrooms.unity</span>  <span class="cm">// 빌드 인덱스 0. 게임 시작 씬</span>
+├─ <span class="o">PlayerOrigin</span>  <span class="cm">// XRI Starter Assets의 XR Origin (XR Rig) 프리팹</span>
+│   ├ <span class="cmp">XROrigin · CharacterController</span>
+│   ├ <span class="scr">SprintController · HeadCollisionGuard · DesktopPlayerControls</span>
+│   ├ <span class="scr">ScreenFader · PlayerFootsteps · VRCrouch</span>
+│   ├─ Camera Offset
+│   │   ├─ Main Camera  <span class="cmp">Camera · TrackedPoseDriver · AudioListener · UniversalAdditionalCameraData</span>
+│   │   ├─ Left Controller   <span class="cmp">Near-Far Interactor · Poke Interactor · Teleport Interactor</span>
+│   │   └─ Right Controller  <span class="cmp">(동일)</span>
+│   └─ Locomotion  <span class="cmp">Move · Turn · Teleportation · Jump · Gravity · Climb · Grab Move Provider</span>
+├─ <span class="o">ZoneDirector</span>       <span class="scr">ZoneDirector</span>   <span class="cm">// 현재 구역만 켜고, 엘리베이터 이동 처리</span>
+├─ <span class="o">ZoneSceneLoader</span>    <span class="scr">ZoneSceneLoader</span>  <span class="cm">// 구역 씬 5개를 Additive 로드</span>
+└─ <span class="o">PostProcessVolume</span>  <span class="cmp">Volume (Global)</span>  <span class="cm">// Bloom · Vignette · FilmGrain</span></div>
+  </div>
+  <div class="pane" id="sc-zone">
+<div class="tree"><span class="o">Zone02AmusementPark</span>  <span class="cmp">(구역 루트)</span>  <span class="scr">ZoneAtmosphere · ZoneAudio</span>  <span class="cm">// 월드 x=200 에 위치</span>
+├─ <span class="o">Architecture</span>   <span class="cm">// 합쳐진(merge) 정적 메시: Floor · Walls · Ceiling · Hedges · Basin …</span>
+│   └─ Colliders  <span class="cmp">BoxCollider × 수백</span>  <span class="cm">// 보이는 메시와 분리된 단순 충돌체</span>
+├─ <span class="o">Lights</span>         <span class="cmp">Light (Baked · Area/Point/Spot)</span>
+├─ <span class="o">Props</span> / <span class="o">Details</span>  <span class="cm">// 소품 프리팹 · 작은 장식</span>  <span class="scr">FlickerFixture · AmbientEmitter · UnseenShifter · WaterSurface</span>
+├─ <span class="o">Markers</span>        <span class="cm">// EntryPoint · ExitPoint · EntryDoorSlot · ExitDoorSlot · Preview*</span>
+├─ <span class="o">ZoneEvents</span>     <span class="cm">// ZoneEvents.Place()가 매번 지우고 다시 만드는 그룹</span>
+│   ├─ ArrivalElevator     <span class="scr">ElevatorController(Arrival)</span>
+│   ├─ DepartureElevator   <span class="scr">ElevatorController(Departure) · CardReader · ElevatorButton×N</span>
+│   ├─ KeycardCabinet      <span class="scr">DrawerController×3</span> → 가운데 서랍 안 <span class="scr">Keycard</span>
+│   ├─ DecoyCabinet1..6    <span class="scr">DrawerController×3</span> (카드 없음)
+│   └─ Mannequin1..4       <span class="scr">MannequinPresence</span> → body(괴물 프리팹) + spots[12]
+├─ <span class="o">LightProbeGroup · ReflectionProbe</span>
+└─ <span class="o">{Zone}Grading</span>  <span class="cmp">Volume (Local, BoxCollider 범위)</span>  <span class="cm">// 구역 색 보정</span></div>
+  </div>
+  <div class="callout"><b class="t">왜 구역마다 x를 100m씩 띄웠나</b>구역 씬 5개를 한 번에 겹쳐 로드하기 때문에, 서로 겹치지 않게 월드 좌표 x = 0 · 100 · 200 · 300 · 400 에 둡니다. 엘리베이터를 타면 <b>암전 중에 순간이동</b>하므로 플레이어는 거리를 느끼지 못합니다.</div>
+</section>
+
+<!-- ============ 04 ENTITIES ============ -->
+<section id="entities">
+  <div class="sec-head"><span class="no">04</span><h2>핵심 엔티티와 붙은 컴포넌트</h2></div>
+  <p class="sub">"이 오브젝트에는 뭐가 붙어 있나요?" 질문에 바로 답하는 표입니다.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>엔티티</th><th>Unity 컴포넌트</th><th>우리 스크립트</th><th>역할</th></tr></thead>
+    <tbody>
+      <tr><td><b>PlayerOrigin</b></td><td><code>XROrigin</code> <code>CharacterController</code> <code>Camera</code> <code>AudioListener</code> · Locomotion Providers</td><td>SprintController, HeadCollisionGuard, DesktopPlayerControls, ScreenFader, PlayerFootsteps, VRCrouch</td><td>VR 플레이어. 헤드셋이 없으면 키보드 · 마우스로 전환</td></tr>
+      <tr><td><b>Keycard</b></td><td><code>Rigidbody</code>(처음 Kinematic) <code>BoxCollider</code> <code>XRGrabInteractable</code> <code>Light</code> · 테두리 <code>MeshRenderer</code></td><td>Keycard</td><td>서랍 안에서 서랍과 함께 움직이고, 집으면 떨어져 나와 손에 들린다</td></tr>
+      <tr><td><b>KeycardCabinet</b><br><span class="muted small">/ DecoyCabinet</span></td><td>서랍마다 손잡이 <code>BoxCollider</code> + <code>XRSimpleInteractable</code>, <code>AudioSource</code></td><td>DrawerController × 3</td><td>3단 철제 캐비닛. 진짜는 가운데(2번) 서랍에 카드, 가짜는 비어 있음</td></tr>
+      <tr><td><b>Elevator</b> (QA Elevator 외형)</td><td><code>AudioSource</code>(문 · 모터) <code>Light</code>(칸 조명) <code>TMP_Text</code>(층 표시) · 문짝 Transform</td><td>ElevatorController, ElevatorButton × N, CardReader</td><td>Departure(출발): 카드로 열고 버튼으로 이동 / Arrival(도착): 넘어온 플레이어를 내려 줌</td></tr>
+      <tr><td><b>CardReader</b> (엘리베이터 옆 패널)</td><td>트리거 <code>Collider</code> <code>AudioSource</code> · LED <code>Renderer</code> · 패널 <code>XRSimpleInteractable</code></td><td>CardReader</td><td>카드 몸체가 감지 영역에 들어오면 승인 → <code>elevator.Unlock()</code></td></tr>
+      <tr><td><b>Door</b> (문 프리팹)</td><td>Hinge의 <code>XRSimpleInteractable</code></td><td>DoorController</td><td>문짝을 잡고 밀고 당기거나, 손으로 밀어 연다</td></tr>
+      <tr><td><b>Mannequin{N}</b></td><td>body 자식(괴물 모델 · <code>CapsuleCollider</code>) <code>AudioSource</code></td><td>MannequinPresence</td><td>12개 후보 자리 중 "등 뒤 · 보이는 자리"에 나타났다 사라진다</td></tr>
+      <tr><td><b>고무오리</b> (수영장)</td><td><code>MeshRenderer</code> (일부 <code>Rigidbody</code>)</td><td>UnseenShifter</td><td>본 뒤 눈을 돌리면 다른 자리로 옮겨 가 있다 (최대 6~8회)</td></tr>
+      <tr><td><b>구역 루트 Zone0X</b></td><td>여러 <code>AudioSource</code>(자동 추가)</td><td>ZoneAtmosphere, ZoneAudio</td><td>안개 · 배경색 · 하늘 · 카메라 거리 / BGM · 먼 소리 · 발소리</td></tr>
+      <tr><td><b>형광등 · 소품</b></td><td><code>Renderer</code> <code>AudioSource</code></td><td>FlickerFixture, AmbientEmitter</td><td>등이 지직거리며 깜빡임 / 서버 랙 · 회전목마 등 3D 소리</td></tr>
+      <tr><td><b>물 표면</b></td><td><code>MeshRenderer</code> (투명 URP Lit + 물결 노멀맵)</td><td>WaterSurface</td><td>UV 오프셋을 흘려 물이 천천히 흐르게</td></tr>
+      <tr><td><b>나레이션 트리거</b></td><td>트리거 <code>BoxCollider</code></td><td>NarrationSequence</td><td>게임 시작 또는 영역 진입 시 자막 대사 묶음 재생</td></tr>
+      <tr><td><b>EndingTrigger</b> (Zone04)</td><td>트리거 <code>BoxCollider</code></td><td>EndingSequence</td><td>무전 → 심장 박동 → 소등 → 암전 → 타이틀 → 처음으로</td></tr>
+      <tr><td><b>연구원 NPC</b> (Zone00)</td><td><code>Animator</code>(Mixamo 클립) <code>CapsuleCollider</code></td><td>ResearcherAnimation</td><td>같은 동작이라도 시작 시점 · 속도를 조금씩 달리 재생</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="grid g3" style="margin-top:18px">
+    <figure><div class="shot wide"><img src="presentation/img/cabinet.jpg" alt="카드 캐비닛"></div><figcaption>KeycardCabinet — 서랍 손잡이를 직접 잡고 당긴다</figcaption></figure>
+    <figure><div class="shot wide"><img src="presentation/img/elevator-landing.jpg" alt="엘리베이터 승강장"></div><figcaption>DepartureElevator 승강장 — 오른쪽 패널이 CardReader</figcaption></figure>
+    <figure><div class="shot wide"><img src="presentation/img/elevator-inside.jpg" alt="엘리베이터 내부"></div><figcaption>엘리베이터 안 — 목표 층 버튼만 불이 들어와 있다</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============ 05 FLOW ============ -->
+<section id="flow">
+  <div class="sec-head"><span class="no">05</span><h2>핵심 흐름 — 카드에서 다음 구역까지</h2></div>
+  <p class="sub">한 구역을 끝내는 과정 전체를 실제 코드의 순서와 시간 값으로 정리했습니다.</p>
+  <div class="tl">
+    <div class="ev"><b>1. 리더기를 빈손으로 만진다</b><span class="tm">CardReader.PressWithoutCard</span><p>빨간 LED · 거절음(<code>UiTones.Denied</code>) + 처음 한 번만 힌트 자막 "출입 카드가 있어야 열리는 것 같다…". 대기 중엔 LED가 1.6초 주기로 깜빡여 "여기에 대라"는 신호를 준다.</p></div>
+    <div class="ev"><b>2. 캐비닛 가운데 서랍을 당긴다</b><span class="tm">DrawerController</span><p>손잡이를 잡으면(<code>selectEntered</code>) 손 위치를 캐비닛 로컬 +Z 축에 투영해 서랍이 따라온다. 최대 0.4m, 초당 2.5m로 제한(레일 마찰감). 놓으면 관성으로 조금 미끄러지다 멈춘다.</p></div>
+    <div class="ev"><b>3. 카드가 빛난다 → 집는다</b><span class="tm">Keycard</span><p>카드 불빛은 <b>서랍이 60% 이상 열렸을 때만</b> 켜진다(닫힌 서랍 틈으로 새어 나와 진짜가 들키지 않게). 집는 순간 서랍(구역) 밑에서 빠져 씬 루트로 이동 → 구역이 꺼져도 손에 남는다.</p></div>
+    <div class="ev"><b>4. 카드를 리더기에 댄다</b><span class="tm">CardReader.OnTriggerEnter → Grant</span><p>감지 영역(트리거)에 들어온 콜라이더의 부모에 <code>Keycard</code>가 있으면 승인. 초록 LED + 승인음 → <code>ElevatorController.Unlock()</code>.</p></div>
+    <div class="ev"><b>5. 딩 — 문이 열린다</b><span class="tm">0.6s 후 딩 → 0.7s → 문 1.8s</span><p>문짝들(바깥 4 + 안쪽 4)을 <code>SmoothStep</code> 곡선으로 각자의 열림 오프셋만큼 이동.</p></div>
+    <div class="ev"><b>6. 칸 안에서 불 켜진 층 버튼을 누른다</b><span class="tm">ElevatorButton → OnButton</span><p>버튼은 손끝이 4.5cm 안에 들어오면 눌린다(<code>XRHands.AnyWithin</code>). 출발 조건: 출발용 · 잠금 해제 · 바쁘지 않음 · 목표 층 버튼 · 문 완전히 열림 · <b>플레이어가 칸 안(문턱 25cm 제외)</b>. 하나라도 아니면 버저음.</p></div>
+    <div class="ev"><b>7. 문 닫힘 → 모터 소리 → 조명 깜빡임</b><span class="tm">0.6s → 문 1.8s → 2.4s</span><p>층 표시 ▼ 표시, 칸 조명이 가끔 25~60%로 떨어졌다 돌아온다.</p></div>
+    <div class="ev"><b>8. 암전 → 구역 전환</b><span class="tm">ScreenFader.FadeOut(1s) → ZoneDirector.Transfer</span><p>다음 구역 활성화 → 도착 엘리베이터 찾기 → <b>출발 칸 기준 머리 위치 · 방향을 도착 칸 기준으로 그대로 옮김</b> → 들고 있던 이전 카드 삭제 → 안개 · 하늘 적용 → 이전 구역 비활성화 → <code>ZoneChanged</code> 이벤트.</p></div>
+    <div class="ev"><b>9. 도착 — 딩, 문이 열린다</b><span class="tm">Arrival.BeginArrival → 2.2s + 0.6s → 딩 → 0.8s → 문</span><p>동시에 화면이 1초에 걸쳐 밝아진다. 플레이어는 같은 엘리베이터에 계속 타고 있던 것처럼 느낀다.</p></div>
+  </div>
+  <div class="callout q"><b class="t">자주 받는 질문</b><b>"엘리베이터가 실제로 내려가나요?"</b> → 아니요. 칸은 움직이지 않고, 화면이 어두운 동안 <code>XROrigin.MoveCameraToWorldLocation</code>으로 다른 구역의 똑같은 엘리베이터 안으로 옮깁니다. 칸 안에서 서 있던 상대 위치와 보던 방향까지 유지해서 이음새가 느껴지지 않습니다.</div>
+</section>
+
+<!-- ============ 06 SCRIPTS ============ -->
+<section id="scripts">
+  <div class="sec-head"><span class="no">06</span><h2>런타임 스크립트 레퍼런스</h2></div>
+  <p class="sub">빌드에 들어가는 스크립트 32개 전부. 탭으로 분류했습니다. 각 카드의 <span style="color:var(--teal)">Q&amp;A 포인트</span>는 질문이 나올 만한 부분입니다.</p>
+  <div class="tabs" data-tabs="scripts">
+    <button class="on" data-pane="sp-player">플레이어 (12)</button>
+    <button data-pane="sp-objects">사물 · 상호작용 (7)</button>
+    <button data-pane="sp-zone">구역 · 진행 (4)</button>
+    <button data-pane="sp-horror">공포 연출 (3)</button>
+    <button data-pane="sp-fx">사운드 · 시각 · 연출 (6)</button>
+  </div>
+
+  <!-- PLAYER -->
+  <div class="pane on" id="sp-player"><div class="scripts">
+    <article class="sc"><header><h4>DesktopPlayerControls</h4><span class="tag rt">MonoBehaviour</span><span class="tag">[RequireComponent(XROrigin)]</span></header>
+      <div class="path">Player/Common/Scripts/DesktopPlayerControls.cs · 394줄</div>
+      <p class="one">헤드셋 없이 에디터에서 테스트하기 위한 키보드 · 마우스 조작. 헤드셋이 연결되면 스스로 꺼진다.</p>
+      <dl><dt>붙는 곳</dt><dd>PlayerOrigin</dd>
+      <dt>언제</dt><dd><code>XRDisplaySubsystem</code>가 하나도 running이 아닐 때만 활성. 이때 XR 이동 Provider · TrackedPoseDriver를 끈다.</dd>
+      <dt>조작</dt><dd><kbd>WASD</kbd> 이동 · <kbd>Shift</kbd> 달리기 · <kbd>Space</kbd> 점프(0.9m) · <kbd>C</kbd> 웅크리기 · 좌클릭/<kbd>E</kbd> 손 뻗기 · <kbd>G</kbd> 카드 내려놓기</dd>
+      <dt>핵심 로직</dt><dd>화면 중앙에서 반경 6cm <code>SphereCastAll</code> → 우선순위(카드 3 &gt; 버튼 · 리더기 2 &gt; 서랍 · 문 1)로 대상 선택. 팔 길이 1.3m 안에서만 닿는다. 서랍 · 문은 "가상 손(grabPoint)"이 카메라를 따라 움직여 VR과 같은 <code>IHandGrabbable</code> 경로로 처리.</dd>
+      <dt>Unity API</dt><dd><code>CharacterController.Move</code> <code>Keyboard.current</code> <code>Mouse.current</code> <code>Physics.SphereCastAll</code> <code>OnGUI</code></dd></dl>
+      <div class="qa">VR 코드와 데스크톱 코드가 따로 노는 게 아니라, 같은 인터페이스(<code>IPlayerInteractable</code> · <code>IHandGrabbable</code>)를 호출합니다. 그래서 데스크톱 자동 테스트(<code>FlowTestRunner</code>)가 VR 로직까지 검증합니다.</div></article>
+
+    <article class="sc"><header><h4>HeadCollisionGuard</h4><span class="tag rt">MonoBehaviour</span><span class="tag xr">VR</span></header>
+      <div class="path">Player/Common/Scripts/HeadCollisionGuard.cs</div>
+      <p class="one">VR에서 실제로 몸을 기울여 머리를 벽 속에 넣으면, 플레이어 전체를 벽 밖으로 밀어낸다.</p>
+      <dl><dt>붙는 곳</dt><dd>PlayerOrigin</dd>
+      <dt>핵심 로직</dt><dd>머리 위치에 반경 0.16m 구(트리거, Ignore Raycast 레이어) → 겹친 콜라이더마다 <code>Physics.ComputePenetration</code>으로 침투 방향 · 거리 계산 → 수평 성분만 합해서 Origin을 민다.</dd>
+      <dt>왜</dt><dd>CharacterController는 몸통(발 기준)만 막는다. 머리는 트래킹이라 벽을 뚫을 수 있어 "벽 너머 엿보기"가 가능해진다.</dd></dl>
+      <div class="qa">"벽에 머리를 넣으면 어떻게 되나요?" → 밀려납니다. y는 0으로 둬서 위아래로 튀지 않게 했습니다.</div></article>
+
+    <article class="sc"><header><h4>IPlayerInteractable / IHandGrabbable</h4><span class="tag if">interface</span></header>
+      <div class="path">Player/Common/Scripts/IPlayerInteractable.cs</div>
+      <p class="one">"닿으면 실행" / "잡고 끌기" 두 가지 상호작용 규약.</p>
+      <dl><dt>구현</dt><dd><code>IPlayerInteractable.Interact()</code>: Keycard, CardReader, ElevatorButton<br><code>IHandGrabbable.BeginHandGrab/EndHandGrab(Transform hand)</code>: DrawerController, DoorController</dd>
+      <dt>왜</dt><dd>입력 장치(VR 컨트롤러 / 마우스)와 물체 동작을 분리. 물체는 "어떤 손이 잡았는지"만 알면 된다.</dd></dl></article>
+
+    <article class="sc"><header><h4>NearOnly</h4><span class="tag xr">IXRSelectFilter</span></header>
+      <div class="path">Player/Common/Scripts/NearOnly.cs</div>
+      <p class="one">손이 실제로 닿을 만큼 가까울 때만 잡기 · 누르기를 허용하는 XRI 선택 필터.</p>
+      <dl><dt>쓰는 곳</dt><dd>Keycard(0.18m) · 서랍 손잡이(0.22m) · 문(0.3m) · 리더기 패널(0.15m) · 층 버튼(0.12m)</dd>
+      <dt>핵심 로직</dt><dd><code>Process()</code>에서 Interactable의 모든 콜라이더에 대해 <code>ClosestPoint(손 위치)</code>와의 거리를 재서 reach 이하일 때만 true.</dd>
+      <dt>왜</dt><dd>XRI 기본 Near-Far Interactor는 레이로 멀리서도 잡힌다. 공포 탐색 게임에서 멀리서 카드를 끌어오면 긴장감이 사라진다 → <b>직접 걸어가 손을 뻗게</b> 강제.</dd></dl>
+      <div class="qa">XRI가 제공하는 확장 지점(Select Filter)을 써서 Interactor를 고치지 않고 물체 쪽에서만 제한했습니다.</div></article>
+
+    <article class="sc"><header><h4>XRHands</h4><span class="tag rt">static class</span></header>
+      <div class="path">Player/Common/Scripts/XRHands.cs</div>
+      <p class="one">양손(모든 XRBaseInteractor의 attach 지점) 위치를 2초마다 모아 두고 "손이 근처에 있나"를 빠르게 답한다.</p>
+      <dl><dt>쓰는 곳</dt><dd>ElevatorButton — 손끝이 4.5cm 안으로 들어오면 눌림 (손을 1.6배 거리 밖으로 뺐다가 다시 대야 또 눌림)</dd>
+      <dt>왜</dt><dd>버튼은 "잡는" 게 아니라 "찌르는" 동작이라 거리 판정이 더 자연스럽다. <code>FindObjectsOfType</code>는 비싸서 캐시.</dd></dl></article>
+
+    <article class="sc"><header><h4>VRCrouch</h4><span class="tag rt">MonoBehaviour</span><span class="tag xr">VR</span></header>
+      <div class="path">Player/Common/Scripts/VRCrouch.cs</div>
+      <p class="one">오른손 B 버튼으로 시점을 0.7m 내리는 웅크리기 토글 (앉아서 플레이 · 맨 아래 서랍용).</p>
+      <dl><dt>핵심 로직</dt><dd><code>InputDevices.GetDevicesWithCharacteristics(Right|Controller)</code> → <code>CommonUsages.secondaryButton</code>. <code>CameraFloorOffsetObject</code>의 y를 부드럽게 낮춘다.</dd>
+      <dt>참고</dt><dd>실제로 무릎을 꿇어도 헤드 트래킹으로 그대로 낮아진다. 기준 높이는 XR Origin이 다시 잡을 수 있어 매번 기억.</dd></dl></article>
+
+    <article class="sc"><header><h4>SprintController</h4><span class="tag rt">MonoBehaviour</span></header>
+      <div class="path">Player/Common/Scripts/SprintController.cs</div>
+      <p class="one">왼쪽 스틱 클릭(또는 Shift)을 누르는 동안 이동 속도 × 2.1.</p>
+      <dl><dt>핵심 로직</dt><dd><code>ContinuousMoveProvider.moveSpeed</code>를 기본값 ↔ 배수 값으로 바꾼다. <code>InputActionProperty</code>에 바인딩이 없으면 코드로 추가.</dd></dl></article>
+
+    <article class="sc"><header><h4>ScreenFader</h4><span class="tag rt">MonoBehaviour</span><span class="tag">싱글턴</span></header>
+      <div class="path">Player/Common/Scripts/ScreenFader.cs</div>
+      <p class="one">카메라 0.12m 앞에 검은 판(Quad)을 두고 투명도로 화면을 어둡게 한다. 어두워질수록 전체 소리도 85%까지 줄인다.</p>
+      <dl><dt>쓰는 곳</dt><dd>엘리베이터 구역 전환, 엔딩</dd>
+      <dt>핵심 로직</dt><dd>판은 UI 레이어(5) · renderQueue 4000(가장 나중에 그림). <code>AudioListener.volume = 1 - alpha × 0.85</code>.</dd>
+      <dt>왜 직접 판을?</dt><dd>VR은 화면 UI(Overlay Canvas)가 눈앞에 안 보인다. 카메라 자식 판은 양쪽 눈에 똑같이 보인다.</dd></dl>
+      <div class="qa">코루틴을 페이더 자신이 돌립니다(<code>FadeTo</code>). 엘리베이터가 있는 구역이 비활성화되면 그 구역의 코루틴은 멈추기 때문입니다.</div></article>
+
+    <article class="sc"><header><h4>PlayerFootsteps</h4><span class="tag rt">MonoBehaviour</span></header>
+      <div class="path">Player/Common/Scripts/PlayerFootsteps.cs</div>
+      <p class="one">머리의 수평 이동 속도에 맞춰 바닥 발소리 루프의 볼륨 · 피치를 조절한다.</p>
+      <dl><dt>핵심 로직</dt><dd>속도는 지수 평활(<code>1 - e^(-8dt)</code>). 8m/s 초과는 순간이동으로 보고 무시. 바닥 소리 = <code>FootstepSurface.At()</code> 영역 우선 → 현재 구역 <code>ZoneAudio.footsteps</code>.</dd>
+      <dt>예</dt><dd>연구 거점 안에서 균열 너머 카펫 방에 들어가면 카펫 발소리로 바뀐다.</dd></dl></article>
+
+    <article class="sc"><header><h4>NarrationSubtitles</h4><span class="tag rt">MonoBehaviour</span><span class="tag">싱글턴</span></header>
+      <div class="path">Player/Common/Scripts/NarrationSubtitles.cs</div>
+      <p class="one">VR 자막. 시선 앞 1.6m에 떠 있는 World Space 패널을 만들고 머리를 천천히 따라온다.</p>
+      <dl><dt>핵심 로직</dt><dd>대사 묶음을 큐에 쌓아 순서대로 재생 · 글자 수 × 0.085초(2.5~8초)만큼 표시 · 페이드 0.35초. 앞에 벽이 있으면 Raycast로 거리를 줄여 자막이 벽에 묻히지 않게.</dd>
+      <dt>선명도</dt><dd>3000×480 캔버스 × 0.0005 스케일, 폰트 112 — "큰 글자를 작게 줄여" 그려야 VR에서 선명하다.</dd></dl></article>
+
+    <article class="sc"><header><h4>NarrationSequence</h4><span class="tag rt">MonoBehaviour</span></header>
+      <div class="path">Player/Common/Scripts/NarrationSequence.cs</div>
+      <p class="one">대사 묶음 단위. 게임 시작 시(<code>OnGameStart</code>) 또는 트리거 진입 시(<code>OnPlayerEnter</code>) 재생.</p>
+      <dl><dt>핵심 로직</dt><dd><code>after</code>: 다른 대사가 끝난 뒤에만 재생. 이름 기준 <code>static HashSet</code>으로 한 실행에서 같은 대사가 두 번 나오지 않게.</dd>
+      <dt>Unity API</dt><dd><code>[RuntimeInitializeOnLoadMethod(SubsystemRegistration)]</code> — Domain Reload를 꺼도 Play 시마다 기록 초기화.</dd></dl></article>
+
+    <article class="sc"><header><h4>ZonePortal</h4><span class="tag rt">MonoBehaviour</span><span class="tag st">이전 방식</span></header>
+      <div class="path">Player/Common/Scripts/ZonePortal.cs</div>
+      <p class="one">초기 버전의 "문을 지나면 다음 구역으로 순간이동" 트리거.</p>
+      <dl><dt>현재</dt><dd>엘리베이터 방식으로 바뀌면서 <code>ZoneEvents.Place()</code>가 구역에서 지운다. 코드는 참고용으로 남김.</dd></dl></article>
+  </div></div>
+
+  <!-- OBJECTS -->
+  <div class="pane" id="sp-objects"><div class="scripts">
+    <article class="sc"><header><h4>Keycard</h4><span class="tag rt">MonoBehaviour</span><span class="tag xr">XRGrabInteractable</span></header>
+      <div class="path">Objects/Common/Scripts/Keycard.cs</div>
+      <p class="one">서랍 속 출입 카드. 집기 전엔 서랍을 따라 움직이고(Kinematic), 집으면 떨어져 나와 손에 들린다.</p>
+      <dl><dt>상태</dt><dd><code>Taken</code>(한 번이라도 집음) · <code>InHand</code>(지금 손에 있음)</dd>
+      <dt>핵심 로직</dt><dd>① 테두리 발광: <code>MaterialPropertyBlock</code>으로 색을 사인파로 맥동(머티리얼 복제 없음). ② 불빛은 서랍 60% 이상 열렸을 때만. ③ 놓으면 XRI가 Kinematic으로 되돌리므로 <b>두 번의 FixedUpdate 뒤</b> 다시 Dynamic으로 바꿔 떨어지게.</dd>
+      <dt>설정</dt><dd><code>retainTransformParent = false</code> — 놓아도 서랍으로 돌아가지 않음. <code>ContinuousSpeculative</code> 충돌로 얇은 카드가 바닥을 뚫지 않게.</dd></dl>
+      <div class="qa">실제 카드(86×54mm)보다 조금 크게 만들었습니다. VR에서 잡기 쉽게 하기 위함입니다.</div></article>
+
+    <article class="sc"><header><h4>DrawerController</h4><span class="tag rt">MonoBehaviour</span><span class="tag if">IHandGrabbable</span></header>
+      <div class="path">Objects/Common/Scripts/DrawerController.cs</div>
+      <p class="one">손잡이를 직접 잡고 당겨야 빠져나오는 서랍.</p>
+      <dl><dt>핵심 로직</dt><dd>잡은 순간의 손-서랍 차이(<code>grabOffset</code>)를 기억 → 매 프레임 손 위치를 캐비닛 로컬 +Z에 투영 → 0~0.4m로 제한 → <code>MoveTowards</code>(2.5m/s). 놓은 뒤엔 속도를 3m/s²로 줄이며 미끄러짐.</dd>
+      <dt>소리</dt><dd>5cm 이상 움직이기 시작할 때 한 번 '스르륵'(<code>UiTones.Slide</code> — 코드로 합성한 잡음).</dd></dl>
+      <div class="qa">물리 조인트(ConfigurableJoint)를 쓰지 않은 이유: VR에서 조인트는 손과 싸우며 떨리기 쉽고, 서랍은 한 축 이동이라 직접 계산하는 게 안정적입니다.</div></article>
+
+    <article class="sc"><header><h4>CardReader</h4><span class="tag rt">MonoBehaviour</span><span class="tag if">IPlayerInteractable</span></header>
+      <div class="path">Objects/Common/Scripts/CardReader.cs</div>
+      <p class="one">엘리베이터 호출 패널의 카드 리더기. 카드 몸체가 감지 영역에 실제로 들어와야 열린다.</p>
+      <dl><dt>판정</dt><dd><code>OnTriggerEnter</code> → <code>other.GetComponentInParent&lt;Keycard&gt;()</code>. 손에 든 채 대도, 그냥 올려놔도 된다.</dd>
+      <dt>LED</dt><dd>대기: 1.6초 주기 깜빡임 · 거절: 빨강 0.6초 · 승인: 초록 고정. <code>sharedMaterial</code> 교체(같은 재질이면 건너뜀).</dd>
+      <dt>힌트</dt><dd>카드 없이 패널을 누르면 거절음 + 처음 한 번만 자막.</dd></dl></article>
+
+    <article class="sc"><header><h4>ElevatorController</h4><span class="tag rt">MonoBehaviour</span><span class="tag">코루틴 시퀀스</span></header>
+      <div class="path">Objects/Common/Scripts/ElevatorController.cs · 249줄</div>
+      <p class="one">구역 사이를 잇는 엘리베이터. <code>Role.Departure</code>(출발) / <code>Role.Arrival</code>(도착).</p>
+      <dl><dt>공개 API</dt><dd><code>Unlock()</code> · <code>OnButton(button)</code> · <code>BeginArrival()</code> · <code>PlayerInside()</code></dd>
+      <dt>문</dt><dd>문짝 배열 + 열림 오프셋 배열. <code>doorOpen</code>(0~1)을 <code>SmoothStep</code>해서 위치 보간 — 애니메이터 없이 QA Elevator 모델의 문을 직접 움직인다.</dd>
+      <dt>층 표시</dt><dd>TMP 텍스트. 디지털 폰트의 'B'가 '8'처럼 보여 <code>basementGlyph</code>로 소문자 b 표시 가능.</dd>
+      <dt>탑승 판정</dt><dd>카메라 위치를 엘리베이터 로컬로 바꿔 칸 상자 안인지 확인. 문턱 앞 25cm는 탑승 아님.</dd></dl>
+      <div class="qa">구역이 꺼지면 이 오브젝트도 꺼져서 코루틴이 멈춥니다. 그래서 이동 뒤 연출은 도착 엘리베이터(<code>BeginArrival</code>)와 ScreenFader가 이어받습니다.</div></article>
+
+    <article class="sc"><header><h4>ElevatorButton</h4><span class="tag rt">MonoBehaviour</span><span class="tag if">IPlayerInteractable</span></header>
+      <div class="path">Objects/Common/Scripts/ElevatorButton.cs</div>
+      <p class="one">엘리베이터 안 층 버튼. 손끝을 직접 대야 눌린다.</p>
+      <dl><dt>판정</dt><dd>① <code>XRHands.AnyWithin(4.5cm)</code> 근접 ② XRI select(근거리만) ③ 데스크톱 <code>Interact</code> — 세 경로 모두 <code>Press()</code>로 모임. 0.6초 중복 방지.</dd>
+      <dt>시각</dt><dd>눌린 뒤 0.25초 동안 6mm 들어가 있고, 목표 층(isTarget)만 처음부터 불이 켜져 있다.</dd></dl></article>
+
+    <article class="sc"><header><h4>DoorController</h4><span class="tag rt">MonoBehaviour</span><span class="tag if">IHandGrabbable</span></header>
+      <div class="path">Objects/Common/Scripts/DoorController.cs</div>
+      <p class="one">문짝을 잡고 밀거나 당겨서 여는 문. 손바닥으로 밀어도 열린다.</p>
+      <dl><dt>핵심 로직</dt><dd>경첩 기준 손 위치 각도 <code>Atan2(-z, x)</code>를 문 각도로 사용(±105° 제한, 180°/s). 잡지 않았을 때는 문짝 앞뒤 2.4m 안의 손 위치로 "밀림" 계산.</dd>
+      <dt>Open()</dt><dd>플레이어가 문 어느 쪽에 있는지 보고 반대쪽으로 열린다.</dd></dl></article>
+
+    <article class="sc"><header><h4>ResearcherAnimation</h4><span class="tag rt">MonoBehaviour</span></header>
+      <div class="path">Objects/Common/Scripts/ResearcherAnimation.cs</div>
+      <p class="one">연구원 NPC의 반복 동작을 시작 시점 · 속도를 조금씩 다르게 재생.</p>
+      <dl><dt>핵심 로직</dt><dd><code>Animator.Play(state, 0, startOffset)</code> + <code>speed = 1 ± 0.06</code>. 같은 동작의 연구원끼리 박자가 똑같이 맞아떨어지는 어색함 방지.</dd>
+      <dt>애니메이션</dt><dd>Mixamo 클립 (Idle, Look Around, Arguing, Shaking Head, Holding Down). 바닥 조사원은 HoldingDown으로 계속 앉아 있다.</dd></dl></article>
+  </div></div>
+
+  <!-- ZONE -->
+  <div class="pane" id="sp-zone"><div class="scripts">
+    <article class="sc"><header><h4>ZoneDirector</h4><span class="tag rt">MonoBehaviour</span><span class="tag">싱글턴</span></header>
+      <div class="path">Structure/Common/Scripts/ZoneDirector.cs</div>
+      <p class="one">구역 진행 관리자. 현재 구역만 켜 두고, 엘리베이터 이동(<code>Transfer</code>)을 처리한다.</p>
+      <dl><dt>등록</dt><dd><code>SceneManager.sceneLoaded</code> 구독 → 씬 루트 중 <code>ZoneAtmosphere</code>가 붙은 것을 구역으로 등록 → 시작 구역이 아니면 <code>SetActive(false)</code>.</dd>
+      <dt>Transfer</dt><dd>다음 구역 켜기 → 도착 엘리베이터 탐색 → <code>MovePlayer(from, to)</code> → 손에 든 이전 카드 <code>Destroy</code> → 대기 적용 → 이전 구역 끄기 → <code>ZoneChanged</code> 이벤트.</dd>
+      <dt>MovePlayer</dt><dd><code>from.InverseTransformPoint(cam)</code> → <code>to.TransformPoint</code>로 상대 위치 유지. 이동 중 CharacterController를 잠시 끄고 <code>Physics.SyncTransforms()</code>.</dd></dl>
+      <div class="qa">구역을 끄는 이유: Quest는 그리기 · 메모리 여유가 적습니다. 꺼진 구역은 렌더링 · Update · 물리 비용이 0이 됩니다.</div></article>
+
+    <article class="sc"><header><h4>ZoneSceneLoader</h4><span class="tag rt">MonoBehaviour</span></header>
+      <div class="path">Structure/Common/Scripts/ZoneSceneLoader.cs</div>
+      <p class="one">메인 씬이 시작될 때 구역 씬 5개를 Additive로 로드한다.</p>
+      <dl><dt>중복 방지</dt><dd>에디터에서 구역 씬을 열어 둔 채 Play하면 그 씬은 아직 로드 중이라 <code>isLoaded=false</code> → <code>GetSceneByName().IsValid()</code>로 이미 있는 씬은 건너뜀.</dd>
+      <dt>라이트 프로브</dt><dd>씬을 겹쳐 로드하면 프로브가 합쳐지지만 사면체 구조는 다시 안 만들어져 물체가 새까맣게 보인다 → <code>LightProbes.TetrahedralizeAsync()</code> 호출.</dd></dl>
+      <div class="qa">"캐비닛이 검게 보이던 버그"의 원인과 해결이 이 스크립트입니다. 좋은 트러블슈팅 사례입니다.</div></article>
+
+    <article class="sc"><header><h4>ZoneAtmosphere</h4><span class="tag rt">MonoBehaviour</span></header>
+      <div class="path">Structure/Common/Scripts/ZoneAtmosphere.cs</div>
+      <p class="one">구역의 안개 · 배경색 · 하늘 · 카메라 최대 거리. 구역 루트를 식별하는 표식이기도 하다.</p>
+      <dl><dt>Apply()</dt><dd><code>RenderSettings.fog</code>(Linear, 시작 · 끝 거리) + <code>ApplyTo(Camera.main)</code>.</dd>
+      <dt>ApplyTo(cam)</dt><dd>skybox가 있으면(놀이공원 밤하늘) <code>CameraClearFlags.Skybox</code>, 없으면 단색. <code>farClipPlane</code> 설정.</dd>
+      <dt>값</dt><dd>Level0: 안개 5~36m · far 45m / 놀이공원: 10~70m · far 95m · 밤하늘 / 수영장: 6~48m · far 60m</dd></dl>
+      <div class="qa">안개 끝 거리와 far clip을 맞춰서, 안개에 완전히 묻힌 먼 곳은 아예 그리지 않습니다(성능 + 분위기).</div></article>
+
+    <article class="sc"><header><h4>EndingSequence</h4><span class="tag rt">MonoBehaviour</span><span class="tag">트리거</span></header>
+      <div class="path">Structure/Common/Scripts/EndingSequence.cs</div>
+      <p class="one">마지막 구역의 균열 앞에 들어서면 체험이 끝난다.</p>
+      <dl><dt>순서</dt><dd>무전 잡음 → 자막 "…거점, 응답하라" → 심장 박동(점점 커짐) → 형광등이 먼 쪽부터 0.9초 간격으로 꺼짐 → 2.5초 암전 → 카메라를 UI 레이어만 그리게(<code>cullingMask = 1&lt;&lt;5</code>) → 어둠 속 "THE BACKROOMS / 당신은 아직, 그 안에 있습니다." → <code>SceneManager.LoadScene(0)</code>.</dd>
+      <dt>안정성</dt><dd>코루틴을 ScreenFader(플레이어 쪽)에서 돌리고, 소리 오브젝트는 <code>DontDestroyOnLoad</code>.</dd></dl></article>
+  </div></div>
+
+  <!-- HORROR -->
+  <div class="pane" id="sp-horror"><div class="scripts">
+    <article class="sc"><header><h4>PlayerView</h4><span class="tag rt">static class</span></header>
+      <div class="path">Structure/Common/Scripts/PlayerView.cs</div>
+      <p class="one">"플레이어가 이 지점을 보고 있나?"의 공통 판정. 모든 "안 볼 때" 연출이 이것을 쓴다.</p>
+      <dl><dt>InView</dt><dd><code>Camera.WorldToViewportPoint</code> → 0~1 화면 범위(+여유 margin) 안이고 앞쪽(z &gt; 0.05)이며 45m 이내.</dd>
+      <dt>ClearLine</dt><dd>눈 → 지점 <code>RaycastNonAlloc</code>. 무시: 대상 자신, 플레이어 몸 · 손, 굴러다니는 작은 물리 물체. 그 외 하나라도 맞으면 가려진 것.</dd>
+      <dt>Sees</dt><dd><code>InView &amp;&amp; ClearLine</code></dd></dl>
+      <div class="qa">VR 시야는 넓기 때문에 화면 가장자리 바깥 12%까지 "보인다"로 칩니다. 그래야 곁눈질로 보는 순간에도 들킵니다.</div></article>
+
+    <article class="sc"><header><h4>MannequinPresence</h4><span class="tag rt">MonoBehaviour</span><span class="tag">상태 머신</span></header>
+      <div class="path">Structure/Common/Scripts/MannequinPresence.cs</div>
+      <p class="one">괴물. 쫓아오지도, 움직이지도, 해치지도 않는다. "등 뒤에 서 있다가 돌아보면 들킨다".</p>
+      <dl><dt>상태</dt><dd><b>Waiting</b> → (차례 오면) 자리 고르기 → <b>Placed</b> → (보는 순간) 효과음 → <b>Seen</b> → (1.2초 이상 안 보면) 사라짐 → Waiting</dd>
+      <dt>자리 고르기</dt><dd>12개 후보 중: 4.5~20m · 같은 층 · 지금 화면 밖 · 가리는 벽 없음. 점수 = <code>-dot(정면, 방향)</code> + 랜덤 0.4 − 거리×0.01 → <b>등 뒤일수록</b> 높다.</dd>
+      <dt>전역 규칙</dt><dd><code>static active</code>로 세계에 한 마리만. 사라진 뒤 10~20초 쉼(<code>globalGap</code>). 구역 진입 후 8초 뒤 첫 등장. 25초 못 보면 다른 자리로.</dd></dl>
+      <div class="qa">"AI가 쫓아오나요?" → 의도적으로 안 쫓아옵니다. VR에서 추격은 멀미와 좌절을 부르고, "돌아봤더니 있다"가 더 오래 무섭습니다.</div></article>
+
+    <article class="sc"><header><h4>UnseenShifter</h4><span class="tag rt">MonoBehaviour</span></header>
+      <div class="path">Structure/Common/Scripts/UnseenShifter.cs</div>
+      <p class="one">고무오리처럼, 한 번 본 물건이 눈을 돌린 사이 다른 자리로 옮겨가 있는 연출.</p>
+      <dl><dt>조건</dt><dd>22m 이내 · 한 번 본 뒤 · 1.2초 이상 안 봄 → 후보 중 지금 안 보이는 자리, 가까운 쪽 우선(+랜덤 0~4m) 으로 이동. 최대 6~8회.</dd>
+      <dt>옵션</dt><dd><code>facePlayer</code>: 옮긴 뒤 플레이어 쪽을 바라봄(마른 바닥의 오리).</dd></dl></article>
+  </div></div>
+
+  <!-- FX -->
+  <div class="pane" id="sp-fx"><div class="scripts">
+    <article class="sc"><header><h4>ZoneAudio</h4><span class="tag rt">MonoBehaviour</span></header>
+      <div class="path">Structure/Common/Scripts/ZoneAudio.cs</div>
+      <p class="one">구역 전체에 깔리는 소리: BGM 레이어(2D) · 먼 곳 효과음(3D) · 기본 발소리.</p>
+      <dl><dt>BGM</dt><dd>레이어마다 AudioSource 자동 추가 · 시작 위치를 랜덤으로 달리해 반복 지점이 겹치지 않게 · 4초 페이드 인.</dd>
+      <dt>먼 소리</dt><dd>14~32초마다 플레이어 기준 <b>70°~290°(옆 · 뒤)</b> 방향 7~14m 지점에서 한 번 재생 → "뒤에 뭔가 있다".</dd></dl></article>
+
+    <article class="sc"><header><h4>AmbientEmitter</h4><span class="tag rt">MonoBehaviour</span></header>
+      <div class="path">Structure/Common/Scripts/AmbientEmitter.cs</div>
+      <p class="one">특정 소품에서 나는 3D 소리. 루프(서버 랙) 또는 간헐(무전기 잡음).</p>
+      <dl><dt>설정</dt><dd><code>spatialBlend = 1</code>(완전 3D), Logarithmic 감쇠, 도플러 0, spread 40.</dd></dl></article>
+
+    <article class="sc"><header><h4>FlickerFixture</h4><span class="tag rt">MonoBehaviour</span></header>
+      <div class="path">Structure/Common/Scripts/FlickerFixture.cs</div>
+      <p class="one">형광등이 7~20초마다 3~7번 지직거리며 깜빡인다.</p>
+      <dl><dt>방법</dt><dd>빛 자체가 아니라 <b>발광 판(Renderer)만</b> 껐다 켠다. 주변 밝기는 구운 라이트맵이라 그대로.</dd></dl>
+      <div class="qa">실시간 조명을 깜빡이면 Quest에서 비싸고 라이트맵과 어긋납니다. 눈은 광원 자체의 깜빡임에 먼저 반응하므로 이 방식으로 충분합니다.</div></article>
+
+    <article class="sc"><header><h4>FootstepSurface</h4><span class="tag rt">MonoBehaviour</span></header>
+      <div class="path">Structure/Common/Scripts/FootstepSurface.cs</div>
+      <p class="one">이 상자 영역 안에서는 구역 기본 발소리 대신 이 발소리를 쓴다.</p>
+      <dl><dt>방법</dt><dd>활성 인스턴스를 static 목록에 등록 → <code>At(위치)</code>에서 로컬 좌표로 상자 포함 검사(트리거 이벤트 없이).</dd></dl></article>
+
+    <article class="sc"><header><h4>WaterSurface</h4><span class="tag rt">MonoBehaviour</span></header>
+      <div class="path">Structure/Common/Scripts/WaterSurface.cs</div>
+      <p class="one">물 표면 텍스처를 천천히 흘린다.</p>
+      <dl><dt>방법</dt><dd><code>MaterialPropertyBlock</code>으로 <code>_BaseMap_ST</code>(타일 · 오프셋)만 바꿈 → 머티리얼 복제 없이 수조마다 다른 값.</dd></dl></article>
+
+    <article class="sc"><header><h4>UiTones</h4><span class="tag rt">static class</span></header>
+      <div class="path">Structure/Common/Scripts/UiTones.cs</div>
+      <p class="one">리더기 '삑' · 버튼 '딸깍' · 서랍 '스르륵'을 실행 중에 사인파 · 잡음으로 합성.</p>
+      <dl><dt>방법</dt><dd><code>AudioClip.Create</code> + <code>SetData</code>. 시작 4ms · 끝 12ms 페이드로 '틱' 잡음 제거. 한 번 만들면 캐시.</dd></dl>
+      <div class="qa">음원 파일이 없어도 되고, 저작권 문제가 원천적으로 없습니다.</div></article>
+  </div></div>
+</section>
+
+<!-- ============ 07 INTERACTION ============ -->
+<section id="interaction">
+  <div class="sec-head"><span class="no">07</span><h2>VR 상호작용 설계</h2></div>
+  <p class="sub">"왜 XRI 기본 기능만 쓰지 않았나"에 대한 답입니다.</p>
+  <div class="grid g2">
+    <div class="card"><span class="k">원칙 1</span><h4>멀리서는 아무것도 안 된다</h4><p>XRI의 Near-Far Interactor는 레이로 먼 물체도 잡을 수 있습니다. 모든 상호작용 물체에 <code>NearOnly</code> 필터를 달아 <b>손이 0.12~0.3m 안</b>에 있을 때만 허용합니다. 탐색 공포 게임에서 "직접 다가가야 한다"는 긴장감을 지키기 위함입니다.</p></div>
+    <div class="card"><span class="k">원칙 2</span><h4>현실처럼 움직인다</h4><p>서랍은 손을 따라 한 축으로만, 문은 경첩 기준 각도로, 버튼은 손끝 근접으로, 카드는 리더기 영역에 <b>몸체가 닿아야</b> 승인됩니다. 버튼을 "클릭"하거나 카드를 "사용"하는 추상 동작이 없습니다.</p></div>
+    <div class="card"><span class="k">원칙 3</span><h4>VR과 데스크톱이 같은 코드를 탄다</h4><p>입력만 다르고 물체 쪽 로직은 하나입니다. VR: XRI 이벤트 → <code>BeginHandGrab(컨트롤러)</code> / 데스크톱: 마우스 → <code>BeginHandGrab(가상 손)</code>. 덕분에 헤드셋 없이도 진행 전체를 자동 테스트할 수 있습니다.</p></div>
+    <div class="card"><span class="k">원칙 4</span><h4>몸이 벽을 통과하지 않는다</h4><p>CharacterController(몸통) + HeadCollisionGuard(머리) 이중 충돌. 웅크리기는 실제 무릎 꿇기 또는 B 버튼(0.7m).</p></div>
+  </div>
+  <h3>상호작용별 판정 방식 한눈에</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>대상</th><th>VR 입력</th><th>판정 거리</th><th>결과 동작</th></tr></thead>
+    <tbody>
+      <tr><td>카드</td><td>그립 (XRGrabInteractable)</td><td>0.18m</td><td>손에 붙음 → 놓으면 물리로 떨어짐</td></tr>
+      <tr><td>서랍 손잡이</td><td>그립 (XRSimpleInteractable)</td><td>0.22m</td><td>손을 따라 0~0.4m 이동</td></tr>
+      <tr><td>문</td><td>그립 또는 손으로 밀기</td><td>0.3m / 문짝 가까이 손을 대면 밀림</td><td>경첩 각도 ±105°</td></tr>
+      <tr><td>리더기</td><td>카드 몸체가 트리거에 진입</td><td>트리거 크기</td><td>승인 → 엘리베이터 잠금 해제</td></tr>
+      <tr><td>층 버튼</td><td>손끝 근접(포크)</td><td>4.5cm</td><td>목표 층 + 조건 충족 시 출발</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============ 08 HORROR ============ -->
+<section id="horror">
+  <div class="sec-head"><span class="no">08</span><h2>공포 연출 기술</h2></div>
+  <p class="sub">점프 스케어 없이 "뭔가 있다"는 감각을 만드는 장치들입니다.</p>
+  <div class="grid g3">
+    <figure><div class="shot square"><img src="presentation/img/monster-backrooms.jpg" alt="백룸 괴물"></div><figcaption>Level 0 · 빈 거점 — 검고 길쭉한 형체</figcaption></figure>
+    <figure><div class="shot square"><img src="presentation/img/monster-park.jpg" alt="광대 마네킹"></div><figcaption>놀이공원 — 광대 마네킹</figcaption></figure>
+    <figure><div class="shot square"><img src="presentation/img/monster-pool.jpg" alt="오리 괴물"></div><figcaption>수영장 — 고무오리 탈을 쓴 몸</figcaption></figure>
+  </div>
+  <h3>괴물 한 번의 등장 사이클</h3>
+  <div class="flow">
+    <div class="st"><span class="n">Waiting</span><b>차례 기다림</b><span>전역 한 마리 · 10~20초 쉼 · 진입 8초 후부터</span></div>
+    <div class="st"><span class="n">TryPick</span><b>등 뒤 자리 선택</b><span>4.5~20m · 화면 밖 · 벽 없음 · 등 뒤 가산점</span></div>
+    <div class="st"><span class="n">Placed</span><b>서 있다</b><span>플레이어 쪽을 향해 세움. 25초 안 보면 재배치</span></div>
+    <div class="st"><span class="n">Seen</span><b>들킨다</b><span>보는 순간 낮은 충격음(3초 중복 방지)</span></div>
+    <div class="st"><span class="n">Hide</span><b>사라진다</b><span>1.2초 이상 시야 밖이면 꺼짐</span></div>
+  </div>
+  <div class="callout"><b class="t">설계 포인트</b>① <b>가리는 벽이 없는 자리만</b> 고른다 → 돌아보면 반드시 보인다(허탕 없음). ② <b>보이는 동안엔 절대 사라지지 않는다</b> → "눈앞에서 뿅" 하는 싸구려 느낌 방지. ③ 사라질 때도 시야 밖에서만.</div>
+  <h3>그 밖의 장치</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>장치</th><th>스크립트</th><th>효과</th></tr></thead>
+    <tbody>
+      <tr><td>움직이는 오리</td><td>UnseenShifter</td><td>방금 본 오리가 돌아보니 다른 자리에서 이쪽을 보고 있다</td></tr>
+      <tr><td>뒤쪽에서 들리는 소리</td><td>ZoneAudio (distant)</td><td>옆 · 뒤 70°~290° 방향 7~14m에서 발소리 · 노크 · 물방울</td></tr>
+      <tr><td>깜빡이는 형광등</td><td>FlickerFixture</td><td>지직거리는 소리와 함께 등만 꺼졌다 켜짐</td></tr>
+      <tr><td>안개와 짧은 시야</td><td>ZoneAtmosphere</td><td>Level 0은 36m 이후 완전히 안개 → 복도 끝이 보이지 않음</td></tr>
+      <tr><td>가짜 캐비닛</td><td>ZoneEvents (Decoy)</td><td>똑같이 생긴 빈 캐비닛 4~6개 → 서랍을 열 때마다 기대와 실망</td></tr>
+      <tr><td>엔딩</td><td>EndingSequence</td><td>처음 그 기지로 돌아왔지만 아무도 없다 → 소등 → 타이틀</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============ 09 GENERATION ============ -->
+<section id="generation">
+  <div class="sec-head"><span class="no">09</span><h2>월드 생성 파이프라인 (에디터)</h2></div>
+  <p class="sub">"배치는 어떻게 했나요?"의 큰 답: <b>메뉴 순서대로 누르면 처음부터 다시 만들어진다.</b></p>
+  <div class="tbl"><table>
+    <thead><tr><th>메뉴</th><th>스크립트</th><th>하는 일</th></tr></thead>
+    <tbody>
+      <tr><td><code>1. Setup Quest Project</code></td><td>QuestProjectSetup</td><td>URP 에셋 · Linear 색공간 · Android(minSdk 32, IL2CPP, ARM64, Vulkan) · OpenXR 로더 · XRI 샘플 임포트</td></tr>
+      <tr><td><code>4. Process Asset Library</code></td><td>AssetLibraryProcessor</td><td>모은 모델 → 프리팹, 텍스처 세트(BaseColor/Normal/Roughness…) → URP 머티리얼. 결과를 <code>AssetLibraryReport.txt</code>로</td></tr>
+      <tr><td><code>5. Generate Dreamcore Props</code></td><td>DreamcorePropGenerator</td><td>파스텔 고무오리 · 튜브 · 비치볼 · 문 프리팹을 코드로 생성</td></tr>
+      <tr><td><code>8a. Generate Interaction Props</code></td><td>InteractionPropGenerator</td><td>Keycard · KeycardCabinet · DecoyCabinet · Elevator · Monster 3종 프리팹 생성</td></tr>
+      <tr><td><code>2. Build World</code></td><td>BackroomsWorldBuilder</td><td>구역 5개를 짓고 → 이벤트 · 사운드 배치 → 색 보정 볼륨 → 씬 저장 → (선택) 라이트 굽기 → 메인 씬 · 플레이어 · 빌드 설정</td></tr>
+      <tr><td><code>3. Bake Lighting</code></td><td>BackroomsWorldBuilder</td><td>구역 씬을 하나씩 열어 굽고 저장 (메모리 절약을 위해 한 번에 한 구역)</td></tr>
+      <tr><td><code>6. Place Researchers</code> · <code>6b. Narration</code></td><td>ResearcherPlacement · ResearchBaseNarration</td><td>연구원 6명 · 대사 트리거 배치</td></tr>
+      <tr><td><code>8. Apply Zone Events + Audio</code></td><td>ZoneEvents · ZoneAudioPlacement</td><td>이미 있는 씬에 이벤트 · 사운드만 다시 배치</td></tr>
+      <tr><td><code>8b. Validate Routes</code> · <code>8c. Run Flow Test</code></td><td>RouteValidator · FlowTestRunner</td><td>동선 점검 · 전체 진행 자동 테스트</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>ZoneKit — 구역을 짓는 공통 도구</h3>
+  <p>모든 구역 생성기(ZoneResearchBase · ZoneLevel0 · ZoneAmusementPark · ZonePoolRooms)가 <code>ZoneKit</code>을 씁니다. 구역을 <b>0.5m 격자</b>로 보고 바닥 칸을 채운 뒤, 경계에 자동으로 벽을 세웁니다.</p>
+<pre><code><span class="c-k">var</span> k = <span class="c-k">new</span> <span class="c-t">ZoneKit</span>(name, folder, origin, <span class="c-n">36f</span>, <span class="c-n">92f</span>, <span class="c-n">3.4f</span>, seed);   <span class="c-c">// 폭 · 깊이 · 천장 높이 · 난수 시드</span>
+k.Room(<span class="c-n">0</span>, <span class="c-n">0</span>, <span class="c-n">36</span>, <span class="c-n">92</span>);                          <span class="c-c">// 바닥 칸 채우기 → 경계에 벽이 생김</span>
+k.Partition(<span class="c-n">12</span>, <span class="c-n">56</span>, <span class="c-n">36</span>, <span class="c-n">56</span>, (<span class="c-n">4f</span>, <span class="c-n">3f</span>));            <span class="c-c">// 칸막이 벽 + (위치, 폭) 문 구멍</span>
+k.Opening(<span class="c-n">18f</span>, <span class="c-n">0f</span>, <span class="c-n">1.08f</span>);                     <span class="c-c">// 바깥벽에 문 구멍</span>
+k.PoolBasin(<span class="c-s">"BasinDeep"</span>, <span class="c-n">16.5f</span>, <span class="c-n">60</span>, <span class="c-n">12.5f</span>, <span class="c-n">17</span>, <span class="c-n">2.2f</span>, …); <span class="c-c">// 바닥에 구멍 + 수조 벽 · 테두리 · 물 · 충돌체</span>
+k.PoolSteps(<span class="c-s">"PoolSteps11"</span>, <span class="c-n">22.75f</span>, <span class="c-n">60</span>, <span class="c-n">3</span>, <span class="c-n">2.2f</span>, <span class="c-n">0</span>, <span class="c-n">1</span>, coping); <span class="c-c">// 입수 계단 (단 높이 ≤ 0.2m)</span>
+k.Build(<span class="c-k">new</span> <span class="c-t">ZoneKit.Surfaces</span> { Floor = …, Wall = …, Ceiling = … }); <span class="c-c">// 메시 합치기 + 충돌체</span>
+k.Place(<span class="c-s">"PoolLadder"</span>, x, z, rotY);                <span class="c-c">// 프리팹 이름으로 찾아 배치</span>
+k.AreaLight(…); k.LightProbes(<span class="c-n">4f</span>, <span class="c-n">0.5f</span>, <span class="c-n">2f</span>);           <span class="c-c">// 구운 조명 · 프로브 격자</span></code></pre>
+  <div class="grid g3">
+    <div class="card"><h4><span class="dot"></span>메시 합치기</h4><p><code>BackroomsMeshFactory</code>가 수백 개의 벽 상자를 <b>하나의 메시</b>로 합칩니다. 보이지 않는 면(바닥 아래 · 맞닿은 면)은 아예 만들지 않고, 라이트맵 UV를 직접 계산합니다(4 texel/m). → Draw Call 감소.</p></div>
+    <div class="card"><h4><span class="dot" style="background:var(--teal)"></span>보이는 것 ≠ 부딪히는 것</h4><p>렌더 메시와 별도로 단순한 <code>BoxCollider</code>를 <code>Colliders</code> 아래에 만듭니다. MeshCollider보다 훨씬 싸고, 대기열 난간처럼 "낮게 보이지만 못 넘는" 벽도 만들 수 있습니다.</p></div>
+    <div class="card"><h4><span class="dot" style="background:var(--pink)"></span>결정적(deterministic)</h4><p>모든 랜덤은 구역별 고정 시드(<code>System.Random(seed)</code>)입니다. 몇 번을 다시 지어도 같은 맵 · 같은 캐비닛 위치가 나옵니다. 팀원끼리 결과가 어긋나지 않습니다.</p></div>
+  </div>
+  <h3>그 밖의 생성 도구</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>도구</th><th>만드는 것</th></tr></thead>
+    <tbody>
+      <tr><td><code>WorldAssets</code></td><td>URP Lit / Unlit / Transparent / Cutout 머티리얼 생성 · 갱신, 원기둥 · 원뿔 · 도넛 메시, 안내판</td></tr>
+      <tr><td><code>ProceduralTextures</code></td><td>형광등 패널, 물 얼룩, 물결 노멀맵, 안전 줄무늬, 출입 금지 테이프, 철망, CCTV 화면 등 — 코드로 그린 텍스처</td></tr>
+      <tr><td><code>SignBaker</code></td><td>한글 문구를 텍스처로 구워 안내판에 사용 ("서커스 · 오늘 공연 없음" 등)</td></tr>
+      <tr><td><code>MazeLayout</code> (ZoneLevel0)</td><td>16×16 칸(4m) 미로: 깊이 우선 탐색으로 길을 판 뒤 벽 34%를 허물고, 2~3칸짜리 빈 방 4개를 뚫는다 → 백룸 특유의 "막힌 듯 열린" 구조</td></tr>
+      <tr><td><code>TextureImportRules</code></td><td>AssetPostprocessor: 관리 폴더의 텍스처를 최대 1024 · Android ASTC 6x6 · 이름이 Normal로 끝나면 노멀맵으로 자동 설정</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============ 10 PLACEMENT ============ -->
+<section id="placement">
+  <div class="sec-head"><span class="no">10</span><h2>배치 로직 상세</h2></div>
+  <p class="sub">"그 캐비닛은 왜 거기 있나요?"에 숫자로 답할 수 있습니다. 모두 <code>ZoneEvents.cs</code>.</p>
+
+  <h3>① 엘리베이터 — 문 자리에 맞춰 끼우기</h3>
+  <ol>
+    <li>구역 생성기가 만든 <code>EntryDoor</code> / <code>ExitDoor</code> 위치를 <code>Markers/*DoorSlot</code>에 기록하고 문을 지운다.</li>
+    <li>문 자리 좌우 ±0.85m · 높이 1.4m에서 Raycast로 <b>벽 안쪽 면 · 바깥 면</b>을 찾는다(장식 벽이 겹겹이 붙은 경우 1.2m 이내 가장 바깥 면).</li>
+    <li>벽 바깥 면에 엘리베이터를 붙이고, 벽 두께만큼 승강장 문턱(Sill)을 늘린다.</li>
+    <li>리더기는 <b>벽이 실제로 있고 앞이 비어 있는 쪽</b>(<code>CheckBox</code>)에 단다.</li>
+    <li>층 라벨: 연구 거점 B3 → Level 0 B4 → 놀이공원 B5 → 수영장 B6 → 빈 거점 B3(다시 처음 층).</li>
+  </ol>
+
+  <h3>② 진짜 카드 캐비닛 — 멀고, 안 보이고, 갈 수 있는 곳</h3>
+  <div class="grid g2">
+    <div class="card"><span class="k">후보 찾기 (1.5m 격자)</span><p>
+      • 바닥이 평평(법선 y ≥ 0.95)하고 구역 소속<br>
+      • 0.9m 안에 벽이 있고, 그 벽이 <b>1.4m 높이까지</b> 이어짐(낮은 가구에 붙이지 않음)<br>
+      • 캐비닛 부피가 비어 있음 + <b>서랍을 당기고 설 공간</b>(앞 0.5m)이 비어 있음<br>
+      • NavMesh 경로로 <b>입구와 승강장 양쪽에서 걸어갈 수 있음</b><br>
+      • 입구 · 승강장 3m 이내 제외</p></div>
+    <div class="card"><span class="k">진짜 고르기</span><p>
+      • 승강장에서 <b>직선으로 보이지 않고</b>(Linecast) 승강장에서 10m 이상<br>
+      • min(입구까지, 승강장까지 걸어서) 기준 <b>먼 순 상위 25%</b> 중 무작위(구역 이름 시드)<br>
+      • 첫 구역(연구 거점)만 튜토리얼: 승강장 앞 2~9m, 4m에 가깝고 <b>보이는 곳</b> 우선</p>
+      <p><span class="k">가짜(Decoy)</span><br>Level 0 5개 · 놀이공원 6개 · 수영장 4개. 이미 고른 것들과 7m 이상, 가장 멀리 떨어진 자리부터(+랜덤 0~6m).</p></div>
+  </div>
+
+  <h3>③ 괴물 자리 — "멀리서 바라보게 되는" 곳</h3>
+  <ul>
+    <li>2m 격자로 NavMesh 위 점을 뽑고, 입구 · 승강장 8m 이내 제외, 반경 0.45m 캡슐이 들어갈 공간 필요.</li>
+    <li>8방향 Raycast 중 <b>가장 긴 시야 ≥ 8m</b> (복도 끝 · 광장 건너편처럼 보이는 자리).</li>
+    <li>시야 긴 순으로 후보를 모아, 서로 5m 이상 떨어진 자리를 괴물 1마리당 <b>12곳</b>씩 나눠 준다.</li>
+    <li>마리 수: Level 0 3 · 놀이공원 4 · 수영장 3 · 빈 거점 2. 실행 중엔 그중 "지금 등 뒤에서 보이는 자리"를 고른다(08장).</li>
+  </ul>
+
+  <h3>④ 그 밖의 배치</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>대상</th><th>규칙</th></tr></thead>
+    <tbody>
+      <tr><td>연구원 6명 (Zone00)</td><td>메인 복도(혼자 서서 둘러봄) · 균열 곁복도(2인 대화) · 균열 바로 앞(앉아서 잔해 조사). 플레이어가 지나가는 복도 가운데는 비워 둔다.</td></tr>
+      <tr><td>나레이션</td><td>시작 2.5초 후 관측팀 무전 → 균열 앞 곁복도 진입 시 현장 연구원 안내(무전이 끝난 뒤에만)</td></tr>
+      <tr><td>라이트 프로브</td><td>바닥 위 일정 간격 격자 × 높이 2~3단 (예: 수영장 4m · 0.5/2m)</td></tr>
+      <tr><td>구역 사운드</td><td>구역 루트에 BGM · 먼 소리 · 발소리, 서버 랙 · 회전목마 · 정수 필터 등 소품에 3D 소리, 일부 조명에 깜빡임</td></tr>
+      <tr><td>색 보정</td><td>구역 경계 상자보다 조금 크게(가로 4m · 세로 6m 확장) Local Volume. 연구 거점 안 백룸 쉘은 우선순위 2의 별도 볼륨</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout q"><b class="t">"왜 손으로 안 놓고 알고리즘으로?"</b>맵이 바뀔 때마다(벽 하나 옮겨도) 캐비닛이 벽에 박히거나 갈 수 없는 곳에 놓이는 문제가 생깁니다. 규칙으로 배치하면 맵을 고쳐도 다시 실행만 하면 항상 <b>갈 수 있고 · 서랍을 열 공간이 있고 · 너무 쉽지 않은</b> 자리가 나옵니다.</div>
+</section>
+
+<!-- ============ 11 ZONES ============ -->
+<section id="zones">
+  <div class="sec-head"><span class="no">11</span><h2>구역별 설계</h2></div>
+  <p class="sub">구역마다 다른 공간 문법을 쓰되, 진행 규칙(카드 → 엘리베이터)은 같습니다.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>구역</th><th>층</th><th>월드 위치</th><th>크기</th><th>공간 구성</th><th>괴물 · 가짜 캐비닛</th></tr></thead>
+    <tbody>
+      <tr><td><b>Zone00 연구 거점</b></td><td>B3</td><td>x 0</td><td>36×34m · 천장 2.9m</td><td>지하 기지 복도 · 경비실 · 창고, 벽이 무너진 균열 너머 Level 0 쉘</td><td>없음 · 0 (튜토리얼)</td></tr>
+      <tr><td><b>Zone01 Level 0</b></td><td>B4</td><td>x 100</td><td>64×64m · 2.75m</td><td>4m 칸 16×16 미로, 벽지 · 카펫 · 형광등, 일부 꺼진 등 · 얼룩</td><td>검은 형체 3 · 5</td></tr>
+      <tr><td><b>Zone02 놀이공원</b></td><td>B5</td><td>x 200</td><td>92×92m · 하늘 열림</td><td>산울타리 · 대기열 난간 · 매점 부스 미로 + 광장(회전목마 · 관람차 · 찻잔 · 드롭타워 · 서커스 천막), 롤러코스터, 입구 게이트, 밤하늘</td><td>광대 4 · 6</td></tr>
+      <tr><td><b>Zone03 풀룸</b></td><td>B6</td><td>x 300</td><td>홀 36×92m(3.4m) + 갤러리 30×44m(8.5m)</td><td>수로 · 수조 7개, 기둥, 타일 칸막이 미로, 아치 갤러리 · 계단 위 출구</td><td>오리 괴물 3 · 4</td></tr>
+      <tr><td><b>Zone04 빈 거점</b></td><td>B3</td><td>x 400</td><td>Zone00과 동일</td><td>같은 기지, 연구원 · 장비 없이 어둡게. 균열 앞 엔딩 트리거</td><td>검은 형체 2 · —</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="tabs" data-tabs="zones">
+    <button class="on" data-pane="z0">연구 거점</button>
+    <button data-pane="z1">Level 0</button>
+    <button data-pane="z2">놀이공원</button>
+    <button data-pane="z3">풀룸</button>
+    <button data-pane="z4">빈 거점</button>
+  </div>
+  <div class="pane on" id="z0"><div class="grid g2">
+    <figure><div class="shot wide"><img src="presentation/img/zone00-breach.jpg" alt="균열"></div><figcaption>균열 앞 — 통제선 · 조명 · 조사 중인 연구원</figcaption></figure>
+    <figure><div class="shot wide"><img src="presentation/img/zone00-security.jpg" alt="경비실"></div><figcaption>경비실 — CCTV 화면은 코드로 그린 텍스처</figcaption></figure>
+  </div><p class="small muted">특징: 튜토리얼 구역. 캐비닛이 승강장 근처 눈에 띄는 곳에 하나. 나레이션 자막이 목적을 알려 준다.</p></div>
+  <div class="pane" id="z1"><div class="grid g2">
+    <figure><div class="shot wide"><img src="presentation/img/zone01-entry.jpg" alt="Level 0"></div><figcaption>Level 0 입구 — 형광등 패널은 Unlit 재질 + Area Light로 구움</figcaption></figure>
+    <figure><div class="shot square"><img src="presentation/img/keymap-zone01.jpg" alt="Level0 지도"></div><figcaption>평면도 · 초록 입구 → 빨강 진짜 캐비닛(노랑 경로), 회색 가짜</figcaption></figure>
+  </div></div>
+  <div class="pane" id="z2"><div class="grid g2">
+    <figure><div class="shot wide"><img src="presentation/img/zone02-entry.jpg" alt="놀이공원 입구"></div><figcaption>입구 게이트 너머 회전목마 · 관람차 · 코스터 · 드롭타워</figcaption></figure>
+    <figure><div class="shot wide"><img src="presentation/img/zone02-corridor.jpg" alt="놀이공원 통로"></div><figcaption>산울타리 통로 · 가로등 · 밤하늘(Skybox/Panoramic, 코드로 그린 2048×1024)</figcaption></figure>
+    <figure><div class="shot wide"><img src="presentation/img/zone02-plaza.jpg" alt="광장"></div><figcaption>중앙 광장에서 관람차 방향</figcaption></figure>
+    <figure><div class="shot square"><img src="presentation/img/keymap-zone02.jpg" alt="놀이공원 지도"></div><figcaption>평면도 — 벽 종류(Hedge · Rail · Booth)를 Perlin 노이즈 구역으로 섞음</figcaption></figure>
+  </div><p class="small muted">벽 한 칸마다 종류를 고른다: 대기열 난간(&lt;0.42) · 매점 부스(&gt;0.78) · 그 외 산울타리, 8%는 열린 칸. 난간은 1.05m로 낮게 보이지만 2.4m 투명 충돌체라 넘을 수 없다 → 길잡이(랜드마크)는 보이지만 길은 막혀 있다.</p></div>
+  <div class="pane" id="z3"><div class="grid g2">
+    <figure><div class="shot wide"><img src="presentation/img/zone03-entry.jpg" alt="풀룸 입구"></div><figcaption>풀룸 입구 홀</figcaption></figure>
+    <figure><div class="shot wide"><img src="presentation/img/zone03-center.jpg" alt="풀룸"></div><figcaption>수조 · 기둥 · 타일 칸막이</figcaption></figure>
+    <figure><div class="shot square"><img src="presentation/img/walkcheck-pool.jpg" alt="걷기 점검"></div><figcaption>WalkCheck — 하늘색: 빠져도 걸어서 나올 수 있는 물 / 흰색: 입구에서 걸어서 닿는 바닥</figcaption></figure>
+    <figure><div class="shot square"><img src="presentation/img/keymap-zone03.jpg" alt="풀룸 지도"></div><figcaption>평면도 — 진짜 캐비닛은 북서쪽 끝</figcaption></figure>
+  </div><p class="small muted">수조 깊이 0.35~2.2m. 점프(0.9m)로는 못 나오는 깊이라, 수조마다 단 높이 ≤ 0.2m의 입수 계단을 넣었다(CharacterController stepOffset 0.25m 이하 → 그냥 걸어서 올라옴). 서쪽 수로와 가로 수로는 물속으로 이어진다.</p></div>
+  <div class="pane" id="z4"><div class="grid g2">
+    <figure><div class="shot wide"><img src="presentation/img/zone04-breach.jpg" alt="빈 거점"></div><figcaption>빈 거점의 균열 — 여기 들어서면 엔딩</figcaption></figure>
+    <figure><div class="shot square"><img src="presentation/img/keymap-zone00.jpg" alt="연구 거점 지도"></div><figcaption>연구 거점 평면도(Zone04도 같은 구조)</figcaption></figure>
+  </div></div>
+</section>
+
+<!-- ============ 12 RENDER ============ -->
+<section id="render">
+  <div class="sec-head"><span class="no">12</span><h2>렌더링 · Quest 최적화</h2></div>
+  <p class="sub">Quest는 휴대폰 급 GPU로 양쪽 눈을 72fps 이상 그려야 합니다. 그래서 "실행 중에 계산할 것"을 최대한 없앴습니다.</p>
+  <div class="grid g2">
+    <div class="card"><span class="k">조명</span><h4>전부 굽는다 (Baked GI)</h4><p>Progressive CPU · 4 texel/m · 최대 1024 · AO · 바운스 3 · Non-Directional. 실시간 그림자 0(<code>shadowDistance = 0</code>), 추가 광원 최대 4. 깜빡임 · 소등은 발광 판만 끄는 방식.</p></div>
+    <div class="card"><span class="k">라이트맵 예산</span><h4>작은 건 프로브로</h4><p>놀이공원엔 전구 · 풍선 · 소품이 수천 개라 전부 라이트맵에 넣으면 굽기가 메모리 부족으로 멈췄다. → <code>LightmapBudget</code>: 작은 물체는 Light Probe로 받게 하고, 넓은 벽 · 바닥은 라이트맵 스케일을 낮춤.</p></div>
+    <div class="card"><span class="k">그리기 수</span><h4>메시 합치기 + 정적 배칭</h4><p>벽 · 바닥 · 산울타리 · 난간 등은 종류별로 한 메시. 소품은 Static 플래그. 꺼진 구역은 아예 그리지 않음(<code>ZoneDirector</code>).</p></div>
+    <div class="card"><span class="k">텍스처</span><h4>ASTC 6x6 · 1024</h4><p><code>TextureImportRules</code>가 관리 폴더 텍스처를 자동으로 Quest용 압축 · 크기로. 실수로 4K 텍스처가 들어와도 막힌다.</p></div>
+    <div class="card"><span class="k">파이프라인</span><h4>URP Forward · MSAA 4x</h4><p>HDR 끔 · Depth/Opaque 텍스처 끔 · Depth Priming 끔. VR에선 MSAA가 계단 현상에 가장 효과적.</p></div>
+    <div class="card"><span class="k">거리</span><h4>안개 끝 = 카메라 끝</h4><p>구역마다 안개 끝 거리와 far clip을 비슷하게 맞춰 안 보이는 먼 곳은 그리지 않는다.</p></div>
+  </div>
+  <h3>후처리</h3>
+  <p>전역 Volume: <b>Bloom</b>(threshold 0.88 · intensity 0.35 — 형광등 번짐) · <b>Vignette</b>(0.2) · <b>Film Grain</b>(Medium3 · 0.16 — 낡은 감시 카메라 질감). 구역별 Local Volume으로 색 보정을 따로 둬서 Level 0의 노란 기운, 수영장의 초록빛, 놀이공원의 보랏빛을 구분했다.</p>
+</section>
+
+<!-- ============ 13 AUDIO ============ -->
+<section id="audio">
+  <div class="sec-head"><span class="no">13</span><h2>사운드</h2></div>
+  <div class="grid g3">
+    <div class="card"><h4>BGM 12곡</h4><p>연구 거점 3 · Level 0 2 · 놀이공원 3 · 수영장 3 · 공통 드론 1. 구역 활성화 시 4초 페이드 인(<code>ZoneAudio</code>).</p></div>
+    <div class="card"><h4>효과음</h4><p>엘리베이터 딩 · 문 · 모터, 형광등, 심장 박동, 먼 발소리, 충격음, 구역별 효과음 5종씩.</p></div>
+    <div class="card"><h4>저작권</h4><p>모든 음원을 코드로 합성(<code>AudioCredits.txt</code> 기록). 리더기 · 버튼 · 서랍 소리는 실행 중 합성(<code>UiTones</code>).</p></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>층위</th><th>방식</th><th>스크립트</th></tr></thead>
+    <tbody>
+      <tr><td>배경(2D)</td><td>구역 전체 루프 레이어</td><td>ZoneAudio.music</td></tr>
+      <tr><td>먼 소리(3D)</td><td>플레이어 옆 · 뒤 7~14m에서 가끔</td><td>ZoneAudio.distant</td></tr>
+      <tr><td>사물 소리(3D)</td><td>소품 위치에서 루프/간헐</td><td>AmbientEmitter, FlickerFixture</td></tr>
+      <tr><td>내 소리</td><td>걸음 속도 따라 발소리, 바닥 영역별 교체</td><td>PlayerFootsteps, FootstepSurface</td></tr>
+      <tr><td>UI 피드백(3D)</td><td>삑 · 딸깍 · 버저 · 스르륵</td><td>UiTones</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted">3D 소리는 모두 도플러 0(빠르게 돌 때 음정이 흔들리는 VR 특유의 어색함 제거).</p>
+</section>
+
+<!-- ============ 14 TOOLS ============ -->
+<section id="tools">
+  <div class="sec-head"><span class="no">14</span><h2>검증 · 자동화 도구</h2></div>
+  <p class="sub">"테스트는 어떻게 했나요?"의 답. 사람이 매번 헤드셋을 쓰고 다섯 구역을 끝까지 돌 수는 없기 때문에 만든 도구들입니다.</p>
+  <div class="scripts">
+    <article class="sc"><header><h4>RouteValidator</h4><span class="tag ed">Editor</span></header><p class="one">구역마다 충돌체로 임시 NavMesh를 구워 실제로 걸어갈 수 있는지 확인.</p><dl><dt>경로</dt><dd>입구 → 캐비닛 앞 → 출발 승강장 → 칸 안 (마지막 구역은 입구 → 엔딩)</dd><dt>결과</dt><dd>RouteReport.txt + 엘리베이터 · 캐비닛 · 괴물 자리 스크린샷</dd></dl></article>
+    <article class="sc"><header><h4>FlowTestRunner</h4><span class="tag ed">Editor · Play</span></header><p class="one">Play 모드에서 데스크톱 조작을 흉내 내 처음부터 엔딩까지 자동 진행.</p><dl><dt>시나리오</dt><dd>카드 없이 리더기(거부 · 자막 확인) → 서랍 열기 → 카드 집기 → 리더기 → 문 열림 → 칸 밖 · 틀린 층 버튼은 무시되는지 → 목표 층 → 다음 구역 · 이전 구역 꺼짐 확인 → … → 엔딩</dd><dt>결과</dt><dd>FlowReport.txt + 단계별 스크린샷 36장</dd></dl></article>
+    <article class="sc"><header><h4>WalkCheck</h4><span class="tag ed">Editor</span></header><p class="one">플레이어 캡슐(반경 0.25m)이 실제로 지나갈 수 있는 곳을 0.1m 해상도 지도로.</p><dl><dt>판정</dt><dd>칸마다 바닥 Raycast + <code>CheckCapsule</code> → 입구에서 퍼져 나가며(오를 수 있는 높이 0.26m) 도달 여부, 물 속 칸에서 마른 바닥까지 걸어 나올 수 있는지 역방향 탐색</dd><dt>사례</dt><dd>수영장 "빠지면 못 나옴" 문제 발견 → 입수 계단 추가 후 갇히는 칸 0 확인</dd></dl></article>
+    <article class="sc"><header><h4>KeyMap</h4><span class="tag ed">Editor</span></header><p class="one">테스트용 평면도: 입구(초록) · 진짜 캐비닛(빨강) · 가짜(회색) · 출발 엘리베이터(파랑) · 경로(노랑).</p><dl><dt>결과</dt><dd>{구역}_KeyMap.png + KeyLocations.txt (방향 · 직선 거리 · 걸어서 거리)</dd></dl></article>
+    <article class="sc"><header><h4>EditorJobBridge</h4><span class="tag ed">[InitializeOnLoad]</span></header><p class="one"><code>Temp/BackroomsJobs/request.txt</code>에 명령을 쓰면 에디터가 1초마다 읽어 실행.</p><dl><dt>명령</dt><dd><code>refresh</code>(재컴파일) · <code>KEY=VALUE</code>(환경 변수) · <code>Backrooms.EditorTools.클래스.메서드</code>(인자 없는 static만)</dd><dt>안전</dt><dd><code>Backrooms.EditorTools.</code>로 시작하지 않으면 거부. Play 중 · 컴파일 중에는 대기.</dd></dl></article>
+    <article class="sc"><header><h4>PlayTestRunner · MonsterPreview · Capture</h4><span class="tag ed">Editor</span></header><p class="one">짧은 Play 점검 스크린샷, 괴물 프리팹 정면 · 측면 사진, 구역별 미리보기 · 위에서 본 전경.</p><dl><dt>용도</dt><dd>머티리얼 · 조명 변경 후 눈으로 확인할 사진을 자동으로 남긴다. 이 문서의 사진도 이 도구로 찍었다.</dd></dl></article>
+  </div>
+</section>
+
+<!-- ============ 15 TROUBLE ============ -->
+<section id="trouble">
+  <div class="sec-head"><span class="no">15</span><h2>문제 해결 사례</h2></div>
+  <p class="sub">"개발하면서 어려웠던 점은?" 질문용. 원인 → 해결 순서로 말하면 됩니다.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>증상</th><th>원인</th><th>해결</th></tr></thead>
+    <tbody>
+      <tr><td>캐비닛 · 컨트롤러가 새까맣게 보임</td><td>Additive 로드 시 라이트 프로브 사면체 구조가 다시 안 만들어짐</td><td><code>LightProbes.needsRetetrahedralization</code> 구독 → <code>TetrahedralizeAsync()</code></td></tr>
+      <tr><td>Play하면 같은 구역이 두 개</td><td>에디터에 열려 있던 구역 씬이 아직 로드 중이라 isLoaded=false</td><td><code>GetSceneByName().IsValid()</code>로 존재 여부 판단</td></tr>
+      <tr><td>닫힌 서랍 틈으로 빛이 새서 진짜 캐비닛이 들킴</td><td>카드 발광 Light가 항상 켜져 있음</td><td>서랍 열림 60% 이상일 때만 Light 활성</td></tr>
+      <tr><td>카드를 놓아도 공중에 멈춤</td><td>XRI가 놓을 때 집기 전 상태(Kinematic)로 되돌림</td><td>두 번의 FixedUpdate 뒤 Dynamic으로 전환하는 코루틴</td></tr>
+      <tr><td>이동 뒤 연출이 멈춤</td><td>출발 구역을 끄면 그 안의 코루틴도 정지</td><td>이후 연출을 도착 엘리베이터 · ScreenFader가 이어받음</td></tr>
+      <tr><td>놀이공원 라이트 굽기가 멈춤</td><td>작은 장식 수천 개가 라이트맵 → 메모리 부족</td><td>LightmapBudget(작은 건 프로브, 넓은 면 해상도 ↓)</td></tr>
+      <tr><td>천막 안이 칠흑</td><td>조명을 부모 밑에 로컬 좌표로 넣어 위치가 두 배로 밀림 + 중심 기둥 안에 광원</td><td>구역 좌표로 직접 배치 · 기둥에서 비켜 둠 · 그림자 끔</td></tr>
+      <tr><td>층 표시 B3이 83처럼 보임</td><td>디지털 폰트 B와 8의 모양이 같음</td><td><code>basementGlyph</code>로 소문자 b 치환</td></tr>
+      <tr><td>같은 무전이 반복 재생</td><td>구역 씬 재로드 · 트리거 재진입</td><td>이름 기준 static HashSet + 시작 시 초기화</td></tr>
+      <tr><td>수영장에 빠지면 못 나옴 · 수로 사이가 막힘</td><td>깊이 0.9~2.2m &gt; 점프 0.9m, 사다리는 장식 · 수조마다 독립 벽</td><td>수조마다 단 ≤0.2m 입수 계단, 이어지는 수조는 사이 벽 제거(<code>PoolBasin gaps</code>) · WalkCheck로 검증</td></tr>
+      <tr><td>머리를 벽에 넣으면 벽 너머가 보임</td><td>CharacterController는 몸통만 막음</td><td>HeadCollisionGuard로 머리 침투만큼 밀어냄</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============ 16 QA ============ -->
+<section id="qa">
+  <div class="sec-head"><span class="no">16</span><h2>예상 질문 Q&amp;A</h2></div>
+  <p class="sub">짧게 답하고, 필요하면 괄호 안 근거를 덧붙이면 됩니다.</p>
+
+  <details><summary>맵을 직접 배치하지 않고 코드로 생성한 이유는?</summary><div class="ans"><p>일정(발표 전 완성)과 반복 수정 때문입니다. 벽 하나를 옮겨도 엘리베이터 · 캐비닛 · 괴물 자리 · 조명 · 충돌체를 다시 맞춰야 하는데, 코드로 만들면 <b>메뉴 한 번으로 전부 다시 맞춰집니다</b>. 고정 시드라 결과도 항상 같습니다.</p><p>대신 손으로 놓은 듯한 디테일(간판 문구, 소품 위치)은 생성 코드 안에 좌표로 직접 적어 두었습니다.</p></div></details>
+
+  <details><summary>Quest에서 성능은 어떻게 확보했나요?</summary><div class="ans"><p>① 조명을 전부 구워서 실시간 조명 · 그림자 비용 0 ② 벽 · 바닥을 종류별 한 메시로 합쳐 Draw Call 감소 ③ 현재 구역만 활성화 ④ 텍스처 ASTC 1024 강제 ⑤ 안개 끝 = 카메라 끝으로 먼 곳 생략 ⑥ URP Forward · HDR 끔 · MSAA 4x.</p></div></details>
+
+  <details><summary>다섯 구역이 한 씬인가요?</summary><div class="ans"><p>메인 씬 1개 + 구역 씬 5개입니다. 메인 씬에 플레이어 · ZoneDirector가 있고, 시작할 때 구역 씬 5개를 Additive로 겹쳐 로드한 뒤 현재 구역만 켭니다. 구역은 월드 x 좌표 100m 간격으로 떨어져 있습니다.</p></div></details>
+
+  <details><summary>엘리베이터는 실제로 움직이나요?</summary><div class="ans"><p>아니요. 화면을 1초간 어둡게 한 뒤, 다음 구역의 똑같은 엘리베이터 안으로 순간이동합니다. 출발 칸 기준 머리 위치 · 방향을 도착 칸 기준으로 그대로 옮겨서(<code>InverseTransformPoint → TransformPoint</code>) 같은 자리에 계속 서 있던 것처럼 느껴집니다. 실제 이동이 없으니 멀미도 없습니다.</p></div></details>
+
+  <details><summary>괴물은 AI로 플레이어를 쫓나요? NavMesh 쓰나요?</summary><div class="ans"><p>쫓지 않습니다. 의도한 설계입니다. "플레이어가 안 볼 때만 등 뒤에 나타나고, 보면 들키고, 눈을 떼면 사라진다"는 시선 기반 연출입니다. NavMesh는 런타임이 아니라 <b>에디터에서 괴물이 설 자리(갈 수 있는 바닥 · 시야가 긴 곳)를 고를 때</b> 썼습니다.</p></div></details>
+
+  <details><summary>"보고 있다"는 건 어떻게 판정하나요?</summary><div class="ans"><p><code>PlayerView.Sees()</code> = 화면 안(<code>WorldToViewportPoint</code>, 가장자리 12% 여유) + 눈에서 그 지점까지 가리는 것 없음(<code>Raycast</code>, 플레이어 몸 · 대상 자신 · 굴러다니는 물체는 무시). 괴물은 가슴 높이(1.3m) 지점으로 판정합니다.</p></div></details>
+
+  <details><summary>카드 말고 다른 물건을 리더기에 대면 열리나요?</summary><div class="ans"><p>아니요. 감지 영역에 들어온 콜라이더의 부모에 <code>Keycard</code> 컴포넌트가 있을 때만 승인합니다. 손(컨트롤러)만 대면 거절음과 힌트 자막이 나옵니다.</p></div></details>
+
+  <details><summary>이전 구역 카드를 들고 다음 구역 리더기에 쓰면?</summary><div class="ans"><p>안 됩니다. 구역을 이동하는 순간(화면이 어두울 때) 한 번이라도 집은 카드는 모두 삭제됩니다. 다음 구역에서 새 카드를 찾아야 합니다.</p></div></details>
+
+  <details><summary>멀리서 레이로 카드를 잡을 수 있나요?</summary><div class="ans"><p>없습니다. XRI의 Select Filter 확장 지점에 <code>NearOnly</code>를 달아, 손이 물체 표면에서 0.12~0.3m 안일 때만 잡기 · 누르기를 허용합니다. 직접 걸어가 손을 뻗어야 합니다.</p></div></details>
+
+  <details><summary>캐비닛 위치는 매번 랜덤인가요?</summary><div class="ans"><p>규칙 + 고정 시드라 빌드할 때마다 같습니다. 규칙: 벽에 붙고, 서랍 열 공간이 있고, 입구 · 승강장 양쪽에서 걸어갈 수 있고, 승강장에서 안 보이며 10m 이상, 그중 먼 순 상위 25%에서 하나. 가짜 4~6개는 서로 7m 이상 떨어뜨립니다.</p></div></details>
+
+  <details><summary>조명은 실시간인가요? 깜빡이는 등은?</summary><div class="ans"><p>전부 미리 구운 라이트맵입니다. 깜빡임은 광원이 아니라 형광등 발광 판(Renderer)만 껐다 켜서 표현합니다. 눈은 광원 자체의 깜빡임에 먼저 반응해서 충분히 그럴듯하고, 비용은 0에 가깝습니다.</p></div></details>
+
+  <details><summary>헤드셋 없이 어떻게 테스트했나요?</summary><div class="ans"><p>헤드셋이 없으면 <code>DesktopPlayerControls</code>가 켜져 WASD · 마우스 · 손 뻗기로 같은 상호작용 코드를 실행합니다. 그 위에서 <code>FlowTestRunner</code>가 처음부터 엔딩까지 자동으로 진행하며 단계별 스크린샷을 남깁니다. 동선은 <code>RouteValidator</code>(NavMesh), 몸 크기 기준 통행은 <code>WalkCheck</code>로 확인합니다.</p></div></details>
+
+  <details><summary>VR 멀미 대책은?</summary><div class="ans"><p>구역 이동은 암전 중 순간이동(가속 체감 없음), 연출에서 카메라를 강제로 움직이지 않음, 자막은 머리를 천천히 따라오며 수평 유지, 3D 소리 도플러 0. 회전 방식은 XRI Starter Assets의 Snap/Continuous Turn을 그대로 씁니다.</p></div></details>
+
+  <details><summary>수영장에 빠지면 나올 수 있나요?</summary><div class="ans"><p>네. 수조마다 단 높이 0.2m 이하의 입수 계단이 있어 점프 없이 걸어서 올라옵니다(CharacterController stepOffset 0.25m). 이어진 수로는 물속으로 연결돼 있습니다. <code>WalkCheck</code>로 "물 속 어느 칸에서든 걸어 나올 수 있는지"를 검사해 갇히는 칸 0을 확인했습니다.</p></div></details>
+
+  <details><summary>에셋은 어디서 가져왔나요? 저작권은?</summary><div class="ans"><p>모델 · 텍스처는 Poly Haven · ambientCG의 CC0(퍼블릭 도메인) 위주이고 폴더마다 <code>AssetCredits.txt</code>로 출처를 남겼습니다. 엘리베이터 외형은 Asset Store 유료 에셋 QA Elevator(스크립트는 빼고 모델 · 재질 · 소리만, 동작은 직접 작성), 연구원 동작은 Mixamo. 음원은 전부 코드로 합성했습니다.</p></div></details>
+
+  <details><summary>프리팹은 직접 만들었나요?</summary><div class="ans"><p>상호작용 프리팹(카드 · 캐비닛 · 가짜 캐비닛 · 엘리베이터 · 괴물 3종)은 <code>InteractionPropGenerator</code>가 코드로 조립해 <code>Objects/Common/Prefabs</code>에 저장합니다. 그래서 크기 · 재질 · 콜라이더를 한 곳에서 고치고 다시 생성하면 모든 구역에 반영됩니다.</p></div></details>
+
+  <details><summary>Unity 6가 아니라 2022.3을 쓴 이유는?</summary><div class="ans"><p>LTS(장기 지원) 버전이라 XRI 3.x · OpenXR · URP 14 조합이 안정적이고, 팀원 모두 같은 버전으로 맞추기 쉬웠습니다. 프로젝트 전체가 2022.3.21f1 기준입니다.</p></div></details>
+
+  <details><summary>Update에서 매 프레임 Raycast 하면 무겁지 않나요?</summary><div class="ans"><p>대부분 단일 Raycast 한두 개 수준입니다. 괴물은 "자리 고르기"만 후보 12곳을 검사하고 그 외엔 한 지점만 봅니다. 비싼 탐색(수천 번의 Raycast · NavMesh)은 전부 에디터 단계에서 끝냈습니다. 손 위치 목록(<code>XRHands</code>)도 2초 캐시입니다.</p></div></details>
+
+  <details><summary>자막은 왜 화면 UI가 아니라 3D 패널인가요?</summary><div class="ans"><p>VR에서는 화면에 붙은 UI(Screen Space Overlay)가 보이지 않거나 눈에 너무 가까워 불편합니다. 1.6m 앞 World Space 패널이 머리를 천천히 따라오게 하고, 앞에 벽이 있으면 당겨서 벽에 묻히지 않게 했습니다.</p></div></details>
+</section>
+
+<!-- ============ 17 GLOSSARY ============ -->
+<section id="glossary">
+  <div class="sec-head"><span class="no">17</span><h2>용어 사전</h2></div>
+  <p class="sub">발표 중 막히면 여기서 찾으세요.</p>
+  <input class="gl-search" id="gls" placeholder="용어 검색 (예: 프로브, Kinematic, Additive)">
+  <div class="gloss" id="gl">
+    <div class="g"><b>GameObject / Component</b><p>씬에 있는 모든 것은 GameObject이고, 기능은 붙인 Component(스크립트 포함)가 담당한다.</p></div>
+    <div class="g"><b>MonoBehaviour</b><p>GameObject에 붙일 수 있는 스크립트의 기본 클래스. Awake · Start · Update 같은 생명주기 함수를 받는다.</p></div>
+    <div class="g"><b>Prefab</b><p>재사용 가능한 GameObject 묶음 템플릿. 원본을 고치면 배치된 모든 복제본에 반영.</p></div>
+    <div class="g"><b>Additive Scene</b><p>이미 열린 씬 위에 다른 씬을 겹쳐 로드하는 방식. 큰 월드를 씬 여러 개로 나눌 때.</p></div>
+    <div class="g"><b>XR Origin</b><p>VR 공간에서 플레이어의 기준점. 카메라(머리)와 컨트롤러(손)가 이 아래에서 트래킹된다.</p></div>
+    <div class="g"><b>Interactor / Interactable</b><p>XRI 용어. 손(잡는 쪽)이 Interactor, 물체(잡히는 쪽)가 Interactable. select = 잡기/누르기.</p></div>
+    <div class="g"><b>XRGrabInteractable</b><p>손에 들 수 있는 물체. 이 프로젝트에선 카드.</p></div>
+    <div class="g"><b>XRSimpleInteractable</b><p>들지는 않고 "선택됨" 이벤트만 주는 물체. 서랍 손잡이 · 문 · 버튼 · 리더기 패널.</p></div>
+    <div class="g"><b>Select Filter</b><p>XRI에서 "이 잡기를 허용할까?"를 결정하는 확장 지점. NearOnly가 이것.</p></div>
+    <div class="g"><b>CharacterController</b><p>물리 엔진 대신 직접 이동시키는 캡슐형 몸. stepOffset 이하 턱은 자동으로 넘는다.</p></div>
+    <div class="g"><b>Rigidbody / Kinematic</b><p>물리로 움직이는 물체. Kinematic이면 물리가 아니라 코드 · 부모를 따라 움직인다.</p></div>
+    <div class="g"><b>Collider / Trigger</b><p>충돌 모양. Trigger로 설정하면 막지 않고 "들어왔다(OnTriggerEnter)"만 알려 준다. 리더기 · 엔딩 영역.</p></div>
+    <div class="g"><b>Raycast / Linecast</b><p>보이지 않는 광선을 쏴서 무엇에 맞는지 확인. 시선 · 가림 판정에 사용.</p></div>
+    <div class="g"><b>CheckBox / CheckCapsule</b><p>그 모양의 공간이 비어 있는지 확인. 배치 자리 · 통행 검사에 사용.</p></div>
+    <div class="g"><b>Viewport 좌표</b><p>화면을 0~1로 정규화한 좌표. (0,0) 왼쪽 아래 ~ (1,1) 오른쪽 위. z는 카메라 앞 거리.</p></div>
+    <div class="g"><b>Coroutine</b><p>여러 프레임에 걸쳐 "기다렸다가 다음 것"을 순서대로 실행하는 함수(IEnumerator + yield).</p></div>
+    <div class="g"><b>Lightmap (Baked GI)</b><p>빛 · 그림자 · 간접광을 미리 계산해 텍스처로 저장. 실행 중 비용이 거의 없다.</p></div>
+    <div class="g"><b>Light Probe</b><p>공간의 점마다 구운 빛을 저장. 라이트맵이 없는 물체(움직이거나 작은 것)가 이 값으로 밝기를 받는다.</p></div>
+    <div class="g"><b>Tetrahedralization</b><p>라이트 프로브들을 사면체로 연결하는 과정. 씬을 겹쳐 로드하면 다시 해야 한다.</p></div>
+    <div class="g"><b>Reflection Probe</b><p>주변 모습을 큐브맵으로 찍어 반사에 사용. 물 · 타일 · 금속에 필요.</p></div>
+    <div class="g"><b>NavMesh</b><p>걸을 수 있는 바닥을 단순화한 메시. 경로 길이 계산 · 도달 가능 여부 판정에 사용(이 프로젝트는 에디터에서만).</p></div>
+    <div class="g"><b>Draw Call / Static Batching</b><p>GPU에 "이걸 그려라" 명령 수. 메시를 합치거나 정적 물체를 묶어 줄인다.</p></div>
+    <div class="g"><b>URP</b><p>Universal Render Pipeline. 모바일 · VR에 맞춘 Unity의 경량 렌더링 방식.</p></div>
+    <div class="g"><b>OpenXR</b><p>여러 VR 기기를 같은 코드로 다루기 위한 업계 표준 API.</p></div>
+    <div class="g"><b>Volume (Global / Local)</b><p>후처리 설정 묶음. Local은 상자 범위 안에 카메라가 있을 때만 적용.</p></div>
+    <div class="g"><b>MaterialPropertyBlock</b><p>머티리얼을 복제하지 않고 오브젝트별로 값(색 · 오프셋)만 바꾸는 방법. 배칭이 덜 깨진다.</p></div>
+    <div class="g"><b>ASTC</b><p>모바일 GPU용 텍스처 압축 포맷. 6x6은 화질과 용량의 균형점.</p></div>
+    <div class="g"><b>AssetPostprocessor</b><p>에셋을 임포트할 때 자동으로 설정을 바꾸는 에디터 훅.</p></div>
+    <div class="g"><b>[InitializeOnLoad]</b><p>에디터가 켜지거나 스크립트가 다시 컴파일될 때 자동 실행되는 static 생성자.</p></div>
+    <div class="g"><b>Deterministic Seed</b><p>난수 생성기에 고정된 시작값을 주면 매번 같은 "랜덤" 결과가 나온다.</p></div>
+    <div class="g"><b>stepOffset</b><p>CharacterController가 점프 없이 올라갈 수 있는 턱 높이(이 프로젝트 0.25m).</p></div>
+    <div class="g"><b>Doppler</b><p>소리 나는 물체와의 상대 속도로 음정이 변하는 효과. VR에서 고개를 빨리 돌릴 때 어색해 꺼 둠.</p></div>
+  </div>
+</section>
+
+<footer>
+  The Backrooms · 확장현실디자인(2150152101) 기말 프로젝트 · 기술 발표 문서<br>
+  기준: Unity 2022.3.21f1 · 이 문서의 수치는 저장소의 소스 코드 값을 그대로 옮겼습니다. 스크린샷은 에디터 캡처 도구로 생성.
+</footer>
+</main>
+</div>
+
+<div id="lb"><div><img alt=""><p></p></div></div>
+
+<script>
+// 읽기 진행 막대
+const bar=document.getElementById('progress');
+addEventListener('scroll',()=>{const h=document.documentElement;bar.style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%'},{passive:true});
+// 목차 하이라이트
+const links=[...document.querySelectorAll('#toc a')];
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}})},{rootMargin:'-30% 0px -65% 0px'});
+document.querySelectorAll('main section').forEach(s=>io.observe(s));
+// 탭
+document.querySelectorAll('.tabs').forEach(t=>{const btns=[...t.querySelectorAll('button')];btns.forEach(b=>b.addEventListener('click',()=>{btns.forEach(x=>{x.classList.remove('on');document.getElementById(x.dataset.pane).classList.remove('on')});b.classList.add('on');document.getElementById(b.dataset.pane).classList.add('on')}))});
+// 이미지 크게 보기
+const lb=document.getElementById('lb'),lbi=lb.querySelector('img'),lbp=lb.querySelector('p');
+document.querySelectorAll('.shot').forEach(s=>s.addEventListener('click',()=>{const i=s.querySelector('img');lbi.src=i.src;lbp.textContent=s.parentElement.querySelector('figcaption')?.textContent||i.alt;lb.classList.add('on')}));
+lb.addEventListener('click',()=>lb.classList.remove('on'));
+addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('on')});
+// Q&A 모두 펼치기
+let open=false;document.getElementById('openAll').addEventListener('click',e=>{open=!open;document.querySelectorAll('#qa details').forEach(d=>d.open=open);e.target.textContent=open?'Q&A 모두 접기':'Q&A 모두 펼치기'});
+// 용어 검색
+document.getElementById('gls').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();document.querySelectorAll('#gl .g').forEach(g=>g.style.display=!q||g.textContent.toLowerCase().includes(q)?'':'none')});
+</script>
+</body>
+</html>
