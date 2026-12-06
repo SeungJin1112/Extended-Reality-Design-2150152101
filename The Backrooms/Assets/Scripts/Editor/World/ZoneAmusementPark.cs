@@ -367,6 +367,15 @@ namespace Backrooms.EditorTools.World
         // 회전 찻잔: 라벤더 원판 위 커다란 찻주전자를 파스텔 찻잔 6개가 둘러싼다. 멈춘 채 한 잔만 기울어 있다.
         static void BuildTeacups(ZoneKit k, string zone, Vector3 c)
         {
+            if (RideModel(k, RideModels.PirateShip, c, 90f))
+            {
+                // 버려진 바이킹(해적선): 배는 멈춘 채 기울어 있고, 받침대 둘레만 막는다.
+                k.Collider(c + new Vector3(0, 2f, 0), new Vector3(13f, 4f, 5f));
+                // 큰 모델은 라이트 프로브로만 밝기를 받으므로, 둘레 바닥 근처를 밝혀 프로브에 빛이 담기게 한다.
+                RideGlow(k, c, 7.5f, new Color(1f, 0.82f, 0.88f), 3.2f, 13f);
+                k.Reserve(c.x - 7f, c.z - 7f, 14f, 14f);
+                return;
+            }
             var root = k.Child("Teacups", k.Props);
             root.localPosition = c;
             var deck = Paint("TeacupDeckMaterial", new Color(0.78f, 0.7f, 0.95f), 0.45f);
@@ -783,8 +792,47 @@ namespace Backrooms.EditorTools.World
 
         // ---------------- 광장 ----------------
 
+        // 외부 놀이기구 모델 프리팹(RideModels)을 놓는다. 없으면 false → 도형으로 만든 예전 놀이기구를 쓴다.
+        static bool RideModel(ZoneKit k, string prefab, Vector3 c, float rotY)
+        {
+            if (ZoneKit.FindPrefab(prefab) == null) return false;
+            var go = k.Place(prefab, c.x, c.z, rotY, snap: false, isStatic: true);
+            if (go == null) return false;
+            // 라이트맵 UV가 없는 모델이라 라이트맵 굽기에서 빼고 프로브로 조명을 받는다.
+            foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var flags = UnityEditor.GameObjectUtility.GetStaticEditorFlags(r.gameObject);
+                UnityEditor.GameObjectUtility.SetStaticEditorFlags(r.gameObject, flags & ~UnityEditor.StaticEditorFlags.ContributeGI);
+                r.receiveGI = ReceiveGI.LightProbes;
+                r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.BlendProbes;
+            }
+            return true;
+        }
+
+        // 놀이기구 둘레에 그림자 없는 굽기 조명 6개 (프로브 높이 2m 근처를 밝힘)
+        static void RideGlow(ZoneKit k, Vector3 c, float radius, Color color, float intensity, float range)
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                float a = i / 6f * Mathf.PI * 2f + 0.3f;
+                k.PointLight(c.x + Mathf.Cos(a) * radius, 3f, c.z + Mathf.Sin(a) * radius, color, intensity, range).shadows = LightShadows.None;
+            }
+        }
+
         static void BuildCarousel(ZoneKit k, string zone, Vector3 c)
         {
+            if (RideModel(k, RideModels.Carousel, c, 0f))
+            {
+                k.Collider(c + new Vector3(0, 1.5f, 0), new Vector3(10f, 3f, 10f));
+                for (int i = 0; i < 4; i++) { float a = i / 4f * Mathf.PI * 2f; k.PointLight(c.x + Mathf.Cos(a) * 3.2f, 4.3f, c.z + Mathf.Sin(a) * 3.2f, Warm, 2.4f, 11f); }
+                for (int i = 0; i < 4; i++)
+                {
+                    float a = i / 4f * Mathf.PI * 2f + 0.4f;
+                    k.PointLight(c.x + Mathf.Cos(a) * 7.6f, 4.9f, c.z + Mathf.Sin(a) * 7.6f, new Color(1f, 0.88f, 0.7f), 2.2f, 9f);
+                }
+                k.Reserve(c.x - 7.5f, c.z - 7.5f, 15f, 15f);
+                return;
+            }
             var root = k.Child("Carousel", k.Props);
             root.localPosition = c;
             var deck = Paint("CarouselDeckMaterial", Lavender, 0.5f);
@@ -837,6 +885,13 @@ namespace Backrooms.EditorTools.World
 
         static void BuildFerrisWheel(ZoneKit k, string zone, Vector3 c)
         {
+            if (RideModel(k, RideModels.Ferris, c, 90f))
+            {
+                k.Collider(c + new Vector3(0, 1.5f, 0), new Vector3(12f, 3f, 5f));
+                RideGlow(k, c, 8f, new Color(1f, 0.85f, 0.95f), 3.6f, 15f);
+                FerrisQueue(k, c);
+                return;
+            }
             var root = k.Child("FerrisWheel", k.Props);
             root.localPosition = c;
             root.localRotation = Quaternion.Euler(0, 90, 0);
@@ -880,6 +935,11 @@ namespace Backrooms.EditorTools.World
                 k.Box("CabinRoof", p + Vector3.down * 0.45f, new Vector3(1.3f, 0.12f, 1.2f), frame, root);
                 k.Box("Hanger", p + Vector3.down * 0.2f, new Vector3(0.05f, 0.45f, 0.05f), frame, root);
             }
+            FerrisQueue(k, c);
+        }
+
+        static void FerrisQueue(ZoneKit k, Vector3 c)
+        {
             // 관람차 아래 빈 매표 울타리
             var rail = Paint("FerrisRailMaterial", new Color(0.92f, 0.9f, 0.96f), 0.45f, 0.2f);
             for (int i = 0; i < 6; i++)

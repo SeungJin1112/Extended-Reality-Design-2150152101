@@ -78,3 +78,14 @@ StreetLamp01                       Poly Haven  https://polyhaven.com/a/street_la
 StreetLamp02                       Poly Haven  https://polyhaven.com/a/street_lamp_02
 VintageOilLamp                     Poly Haven  https://polyhaven.com/a/vintage_oil_lamp
 WoodenCandlestick                  Poly Haven  https://polyhaven.com/a/wooden_candlestick
+
+---- 놀이기구 모델 (CC0 아님: 아래 조건을 지켜야 함) ----
+FerrisWheel (Models/FerrisWheel)   "Carnival Ferris Wheel" by Glowbox3D (Fab)
+                                   라이선스: CC BY 4.0 - 출처 표기 필수 (게임 크레딧에 "Carnival Ferris Wheel by Glowbox3D, CC BY 4.0" 표기)
+                                   변경: 텍스처 2048→1024px 축소, Metallic/Roughness를 URP MetallicSmoothness 한 장으로 합침
+TheCarousel (Models/TheCarousel)   "The Carousel" by Hasuzart (Fab, 유료 구매)
+                                   라이선스: Fab Standard License - 게임 안에서 사용 가능, 원본 파일 자체를 재배포/판매하는 것은 금지
+                                   변경: GLB 안 텍스처 68장 2048→512px 축소 (원본은 Unity 임포트 중 메모리 부족)
+PirateShip (Models/PirateShip)     "Pirate Ship Ride Abandoned" by Elvair Lima (Fab, 유료 구매)
+                                   라이선스: Fab Standard License - 위와 같음
+                                   변경: GLB 안 텍스처 2048→1024px 축소
