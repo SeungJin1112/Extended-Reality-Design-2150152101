@@ -1,0 +1,326 @@
+using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using System.Text;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+
+namespace Backrooms.EditorTools.World
+{
+    // 전체 진행 자동 점검 (Play 모드, 데스크톱 조작 경로)
+    // 구역마다: 리더기(카드 없음 → 거부 · 안내 자막) → 캐비닛 서랍 열기 → 카드 집기 → 리더기에 카드 대기
+    //          → 문 열림 → 칸 밖/틀린 층 버튼 무시 확인 → 칸 안에서 목표 층 → 다음 구역 도착 · 이전 구역 비활성화
+    // 마지막 구역: 엔딩 지점 진입 → 무전 · 소등 · 타이틀
+    // 결과: Temp/FlowTest/FlowReport.txt + 단계별 스크린샷 (BACKROOMS_REPORT_DIR로 위치 변경 가능)
+    [InitializeOnLoad]
+    public static class FlowTestRunner
+    {
+        const string KeyPending = "Backrooms.Flow.Pending";
+        const string KeyExit = "Backrooms.Flow.Exit";
+        static string OutDir => Path.Combine(Environment.GetEnvironmentVariable("BACKROOMS_REPORT_DIR") ?? Path.Combine(Path.GetDirectoryName(Application.dataPath) ?? "", "Temp"), "FlowTest");
+
+        class Wait
+        {
+            public Func<bool> Until;
+            public float Timeout;
+        }
+
+        static IEnumerator routine;
+        static float resumeAt, deadline;
+        static Func<bool> condition;
+        static StringBuilder report;
+        static int fails, shotIndex;
+        static float startedAt = -1f;
+
+        static FlowTestRunner() => EditorApplication.update += Tick;
+
+        [MenuItem("Backrooms/8c. Run Flow Test (Play)", priority = 27)]
+        public static void Run()
+        {
+            if (EditorApplication.isPlaying) return;
+            BackroomsWorldBuilder.OpenWorld();
+            Directory.CreateDirectory(OutDir);
+            foreach (var f in Directory.GetFiles(OutDir)) File.Delete(f);
+            SessionState.SetBool(KeyPending, true);
+            SessionState.EraseInt(KeyExit);
+            EditorApplication.EnterPlaymode();
+        }
+
+        // 배치 모드: 이벤트 적용 → 동선 점검 → 진행 테스트 → 종료
+        public static void BatchAll()
+        {
+            try
+            {
+                ZoneEvents.ApplyToScenes();
+                RouteValidator.Run();
+                Run();
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                if (Application.isBatchMode) EditorApplication.Exit(1);
+            }
+        }
+
+        static void Tick()
+        {
+            if (!EditorApplication.isPlaying)
+            {
+                int code = SessionState.GetInt(KeyExit, -1);
+                if (code >= 0 && !EditorApplication.isPlayingOrWillChangePlaymode)
+                {
+                    SessionState.EraseInt(KeyExit);
+                    Debug.Log($"[Backrooms] 진행 테스트 종료 (code {code})");
+                    if (Application.isBatchMode) EditorApplication.Exit(code);
+                }
+                return;
+            }
+            if (!SessionState.GetBool(KeyPending, false)) return;
+
+            if (routine == null)
+            {
+                if (startedAt < 0f) startedAt = Time.realtimeSinceStartup;
+                if (Time.realtimeSinceStartup - startedAt < 3f) return;
+                report = new StringBuilder();
+                fails = 0;
+                shotIndex = 0;
+                routine = Flow();
+                resumeAt = 0f;
+                condition = null;
+            }
+
+            if (Time.time < resumeAt) return;
+            if (condition != null)
+            {
+                if (!condition() && Time.time < deadline) return;
+                condition = null;
+            }
+            try
+            {
+                if (!routine.MoveNext()) { Finish(); return; }
+                switch (routine.Current)
+                {
+                    case float seconds: resumeAt = Time.time + seconds; break;
+                    case Wait w: condition = w.Until; deadline = Time.time + w.Timeout; break;
+                }
+            }
+            catch (Exception e)
+            {
+                report.AppendLine($"EXCEPTION {e}");
+                fails++;
+                Finish();
+            }
+        }
+
+        static void Finish()
+        {
+            report.AppendLine(fails == 0 ? "RESULT PASS" : $"RESULT FAIL ({fails})");
+            Directory.CreateDirectory(OutDir);
+            File.WriteAllText(Path.Combine(OutDir, "FlowReport.txt"), report.ToString(), new UTF8Encoding(false));
+            Debug.Log($"[Backrooms] 진행 테스트 {(fails == 0 ? "통과" : $"실패 {fails}건")}\n{report}");
+            routine = null;
+            startedAt = -1f;
+            SessionState.EraseBool(KeyPending);
+            SessionState.SetInt(KeyExit, fails == 0 ? 0 : 1);
+            EditorApplication.ExitPlaymode();
+        }
+
+        static void Check(bool ok, string label)
+        {
+            report.AppendLine($"{(ok ? "PASS" : "FAIL")} {label}");
+            if (!ok) fails++;
+        }
+
+        static Wait Until(Func<bool> cond, float timeout) => new Wait { Until = cond, Timeout = timeout };
+
+        // ---------------- 시나리오 ----------------
+
+        static IEnumerator Flow()
+        {
+            var director = ZoneDirector.Instance;
+            Check(director != null, "ZoneDirector 존재");
+            if (director == null) yield break;
+            yield return Until(() => director.Zones.Count >= ZoneEvents.Order.Length, 15f);
+            Check(director.Zones.Count == ZoneEvents.Order.Length, $"구역 등록 {director.Zones.Count}/{ZoneEvents.Order.Length}");
+            var player = UnityEngine.Object.FindObjectOfType<DesktopPlayerControls>();
+            Check(player != null && player.enabled, "데스크톱 조작 활성 (XR 기기 없음)");
+            if (player == null) yield break;
+            var startCam = Camera.main;
+            bool grounded = startCam != null && Physics.Raycast(startCam.transform.position, Vector3.down, out var ground, 3f, ~0, QueryTriggerInteraction.Ignore);
+            Check(grounded, $"시작 위치 아래 바닥 ({(startCam != null ? startCam.transform.position.ToString("F1") : "카메라 없음")})");
+            Check(ScreenFader.Instance != null, "ScreenFader 존재");
+            Check(UnityEngine.Object.FindObjectOfType<PlayerFootsteps>() != null, "PlayerFootsteps 존재");
+            yield return 1f;
+
+            for (int i = 0; i < ZoneEvents.Order.Length; i++)
+            {
+                var zone = ZoneEvents.Order[i];
+                yield return Until(() => director.CurrentZone == zone, 5f);
+                var root = director.Zone(zone);
+                Check(director.CurrentZone == zone && root != null && root.activeInHierarchy, $"[{zone}] 현재 구역");
+                if (root == null) yield break;
+                int active = director.Zones.Values.Count(z => z != null && z.activeSelf);
+                Check(active == 1, $"[{zone}] 켜진 구역 수 {active}");
+                var za = root.GetComponent<ZoneAudio>();
+                Check(za != null && za.music.Length > 0 && za.music.All(m => m.clip != null), $"[{zone}] 구역 배경음 {za?.music.Length}개");
+                Check(root.GetComponentsInChildren<AmbientEmitter>().Length > 0, $"[{zone}] 3D 음원 {root.GetComponentsInChildren<AmbientEmitter>().Length}개");
+
+                if (i == ZoneEvents.Order.Length - 1)
+                {
+                    var ending = root.GetComponentInChildren<EndingSequence>();
+                    Check(ending != null, $"[{zone}] 엔딩 트리거");
+                    if (ending == null) yield break;
+                    var ep = ending.transform.position;
+                    Teleport(new Vector3(ep.x, root.transform.position.y, ep.z - 3.2f), Vector3.forward);
+                    yield return 0.6f;
+                    Shot("EndingApproach", 0f);
+                    Teleport(new Vector3(ep.x, root.transform.position.y, ep.z), Vector3.forward);
+                    yield return Until(() => ending.Started, 3f);
+                    Check(ending.Started, $"[{zone}] 플레이어 진입으로 엔딩 시작");
+                    if (!ending.Started) ending.Begin();
+                    yield return 3.2f;
+                    Shot("EndingRadio", 0f);
+                    yield return 7f;
+                    Shot("EndingLightsOut", 0f);
+                    yield return Until(() => Camera.main != null && Camera.main.cullingMask == 1 << 5, 12f);
+                    yield return 3f;
+                    Shot("EndingTitle", 0f);
+                    Check(Camera.main != null && Camera.main.cullingMask == 1 << 5, $"[{zone}] 타이틀 화면");
+                    yield break;
+                }
+
+                var dep = root.GetComponentsInChildren<ElevatorController>().FirstOrDefault(e => e.role == ElevatorController.Role.Departure);
+                var cab = root.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == "KeycardCabinet");
+                Check(dep != null && cab != null, $"[{zone}] 출발 엘리베이터 · 캐비닛");
+                if (dep == null || cab == null) yield break;
+                var reader = dep.GetComponentInChildren<CardReader>();
+                var landing = dep.transform.Find("Landing");
+                var fwd = dep.transform.forward;
+
+                // 1) 카드 없이 리더기
+                Teleport(landing.position - fwd * 1.1f, fwd);
+                yield return 0.6f;
+                Shot($"{i}_1_Landing", 8f);
+                reader.Interact(player);
+                yield return 0.8f;
+                Check(!reader.Granted && !dep.Unlocked, $"[{zone}] 카드 없이 리더기 → 거부");
+                Shot($"{i}_2_ReaderDenied", 8f);
+
+                // 2) 캐비닛 서랍 → 카드
+                Teleport(cab.position + cab.forward * 1.05f, -cab.forward);
+                yield return 0.5f;
+                Shot($"{i}_3_Cabinet", 32f);
+                var drawer = cab.Find("Drawer2").GetComponent<DrawerController>();
+                drawer.Interact(player);
+                yield return Until(() => drawer.Openness > 0.99f, 3f);
+                Check(drawer.IsOpen, $"[{zone}] 서랍 열림");
+                Shot($"{i}_4_DrawerOpen", 38f);
+                var card = drawer.GetComponentInChildren<Keycard>();
+                Check(card != null, $"[{zone}] 서랍 안 카드");
+                if (card == null) yield break;
+                card.Interact(player);
+                yield return 0.3f;
+                Check(card.Taken && player.Held == card, $"[{zone}] 카드 집기");
+                Shot($"{i}_5_HoldingCard", 12f);
+
+                // 3) 카드를 리더기에 대기 (트리거)
+                Teleport(landing.position - fwd * 0.75f, fwd);
+                yield return 0.4f;
+                var trig = reader.GetComponent<BoxCollider>();
+                card.transform.SetParent(null, true);
+                card.transform.position = trig.transform.TransformPoint(trig.center);
+                yield return Until(() => reader.Granted, 2f);
+                Check(reader.Granted, $"[{zone}] 카드 태그 → 승인");
+                if (!reader.Granted) reader.Grant();
+                card.Interact(player);
+                yield return Until(() => dep.DoorsOpen, 6f);
+                Check(dep.DoorsOpen, $"[{zone}] 엘리베이터 문 열림");
+                yield return 0.3f;
+                Teleport(landing.position - fwd * 1.6f, fwd);
+                yield return 0.3f;
+                Shot($"{i}_6_DoorsOpen", 6f);
+
+                // 4) 칸 밖에서 버튼 → 무시
+                var target = dep.buttons.First(b => b.isTarget);
+                var wrong = dep.buttons.First(b => !b.isTarget);
+                target.Press();
+                yield return 1f;
+                Check(!dep.Busy && director.CurrentZone == zone, $"[{zone}] 칸 밖에서 버튼 → 출발 안 함");
+
+                // 5) 칸 안: 틀린 층 → 무시, 목표 층 → 출발
+                Teleport(dep.transform.TransformPoint(new Vector3(-0.15f, 0f, dep.cabinCenter.z + 0.2f)), -fwd - dep.transform.right * 0.9f);
+                yield return 0.8f;
+                Check(dep.PlayerInside(), $"[{zone}] 칸 안 판정");
+                wrong.Press();
+                yield return 0.8f;
+                Check(!dep.Busy, $"[{zone}] 틀린 층 버튼 → 출발 안 함");
+                target.Press();
+                yield return 1.2f;
+                Shot($"{i}_7_Departing", 14f);
+                var next = ZoneEvents.Order[i + 1];
+                yield return Until(() => director.CurrentZone == next, 15f);
+                Check(director.CurrentZone == next, $"[{zone}] → {next} 이동");
+                var nextRoot = director.Zone(next);
+                var arrival = nextRoot != null ? nextRoot.GetComponentsInChildren<ElevatorController>().FirstOrDefault(e => e.role == ElevatorController.Role.Arrival) : null;
+                Check(arrival != null && arrival.PlayerInside(), $"[{next}] 도착 엘리베이터 안에 도착");
+                Check(!root.activeSelf, $"[{zone}] 이전 구역 비활성화");
+                Check(card == null, $"[{zone}] 사용한 카드 정리");
+                if (arrival != null)
+                {
+                    yield return Until(() => arrival.DoorsOpen, 10f);
+                    Check(arrival.DoorsOpen, $"[{next}] 도착 문 열림");
+                    yield return 0.6f;
+                    Check(ScreenFader.Instance == null || ScreenFader.Instance.Alpha < 0.05f, $"[{next}] 화면 복귀");
+                    Teleport(arrival.transform.TransformPoint(new Vector3(0f, 0f, arrival.cabinCenter.z + 0.3f)), -arrival.transform.forward);
+                    yield return 0.4f;
+                    Shot($"{i + 1}_0_Arrival", 4f);
+                }
+            }
+        }
+
+        // ---------------- helpers ----------------
+
+        static Transform marker;
+
+        static void Teleport(Vector3 floorPos, Vector3 forward)
+        {
+            if (marker == null) marker = new GameObject("FlowTestMarker").transform;
+            forward.y = 0f;
+            marker.SetPositionAndRotation(floorPos, Quaternion.LookRotation(forward.normalized));
+            ZoneDirector.MovePlayer(null, marker);
+        }
+
+        // 플레이어 카메라 위치에서 pitch만큼 내려다본 장면을 저장 (데스크톱 조작이 카메라 pitch를 매 프레임 덮어쓰므로 별도 카메라 사용)
+        static void Shot(string label, float pitch)
+        {
+            var main = Camera.main;
+            if (main == null) return;
+            var go = new GameObject("FlowShotCamera");
+            var cam = go.AddComponent<Camera>();
+            cam.CopyFrom(main);
+            cam.stereoTargetEye = StereoTargetEyeMask.None;
+            go.transform.SetPositionAndRotation(main.transform.position, main.transform.rotation * Quaternion.Euler(pitch, 0f, 0f));
+            cam.fieldOfView = 75f;
+            cam.nearClipPlane = 0.03f;
+            var data = cam.GetUniversalAdditionalCameraData();
+            data.renderPostProcessing = true;
+            var rt = new RenderTexture(1280, 720, 24) { antiAliasing = 4 };
+            cam.targetTexture = rt;
+            cam.Render();
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+            tex.Apply();
+            RenderTexture.active = prev;
+            Directory.CreateDirectory(OutDir);
+            File.WriteAllBytes(Path.Combine(OutDir, $"{shotIndex++:00}_{label}.png"), tex.EncodeToPNG());
+            cam.targetTexture = null;
+            UnityEngine.Object.DestroyImmediate(go);
+            UnityEngine.Object.DestroyImmediate(rt);
+            UnityEngine.Object.DestroyImmediate(tex);
+        }
+    }
+}

@@ -23,7 +23,7 @@ namespace Backrooms
         static readonly System.Collections.Generic.HashSet<string> played = new System.Collections.Generic.HashSet<string>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetPlayed() => played.Clear();
+        public static void ResetPlayed() => played.Clear();
 
         IEnumerator Start()
         {

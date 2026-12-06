@@ -144,12 +144,14 @@ namespace Backrooms.EditorTools.World
                 g.Collider(new Vector3(15f, GalH / 2, z), new Vector3(1.8f, GalH, 1.8f));
             }
 
+            // 계단 폭을 아케이드 기둥 줄(x 6.2~23.8)까지 넓혀, 수로 양옆 통로에서 바로 올라설 수 있게 한다.
+            const float stepW = 17.6f;
             var steps = new BackroomsMeshFactory();
             for (int i = 0; i < 5; i++)
             {
                 float y = 0.24f * (i + 1), z0 = 36.6f + i * 0.34f;
-                steps.AddBox(new Vector3(15f, y / 2, (z0 + GalD) / 2), new Vector3(14f, y, GalD - z0), Faces.All & ~Faces.NegY);
-                g.Collider(new Vector3(15f, y / 2, (z0 + GalD) / 2), new Vector3(14f, y, GalD - z0));
+                steps.AddBox(new Vector3(15f, y / 2, (z0 + GalD) / 2), new Vector3(stepW, y, GalD - z0), Faces.All & ~Faces.NegY);
+                g.Collider(new Vector3(15f, y / 2, (z0 + GalD) / 2), new Vector3(stepW, y, GalD - z0));
             }
             g.MeshObject("Steps", steps, galTile, 1f);
 

@@ -86,6 +86,7 @@ namespace Backrooms.EditorTools.World
             AssetLibraryProcessor.Run();
             AssetLibraryProcessor.FixOversizedColliders();
             DreamcorePropGenerator.Run();
+            InteractionPropGenerator.Run();
             ZoneKit.ResetIndex();
             QuestProjectSetup.EnsureFolder(ZoneSceneFolder);
 
@@ -103,6 +104,8 @@ namespace Backrooms.EditorTools.World
                 if (only.Count > 0 && !only.Contains(def.Name) && File.Exists(ZoneScenePath(def.Name)))
                 {
                     scenePaths.Add(ZoneScenePath(def.Name));
+                    // 첫 구역을 건너뛰어도 플레이어 시작 위치는 기존 씬의 EntryPoint에서 읽는다.
+                    if (i == 0 && MainSceneSetup.TryReadSpawn(out var p0, out var r0)) { spawnPos = p0; spawnRot = r0; }
                     continue;
                 }
                 var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -118,7 +121,9 @@ namespace Backrooms.EditorTools.World
                     var entry = kit.Markers.Find("EntryPoint");
                     if (entry != null) { spawnPos = entry.position; spawnRot = entry.rotation; }
                 }
-                if (i < defs.Count - 1) AddPortal(kit, defs[i + 1].Name);
+                // 출구 · 입구 문 자리에 엘리베이터, 카드 캐비닛, 엔딩 트리거 + 구역 사운드
+                ZoneEvents.Place(kit.Root, def.Name);
+                ZoneAudioPlacement.Place(kit.Root, def.Name);
                 AddZoneGrading(kit, def.Name);
                 var path = ZoneScenePath(def.Name);
                 EditorSceneManager.SaveScene(scene, path);
@@ -135,6 +140,7 @@ namespace Backrooms.EditorTools.World
             CreatePostProcessing();
             var loader = new GameObject("ZoneSceneLoader").AddComponent<ZoneSceneLoader>();
             loader.zoneScenes = defs.Select(d => d.Name).ToArray();
+            MainSceneSetup.EnsureDirector(main);
             EditorSceneManager.SaveScene(main, MainScenePath);
 
             var buildScenes = new List<EditorBuildSettingsScene> { new EditorBuildSettingsScene(MainScenePath, true) };
@@ -142,25 +148,6 @@ namespace Backrooms.EditorTools.World
             EditorBuildSettings.scenes = buildScenes.ToArray();
             AssetDatabase.SaveAssets();
             Debug.Log("[Backrooms] World built");
-        }
-
-        static void AddPortal(ZoneKit kit, string targetZone)
-        {
-            var exitDoor = kit.Root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "ExitDoor");
-            var exitPoint = kit.Markers.Find("ExitPoint");
-            if (exitDoor == null || exitPoint == null) { Debug.LogWarning($"[Backrooms] {kit.Name}: ExitDoor/ExitPoint 없음, 포털 생략"); return; }
-            var outward = exitDoor.position - exitPoint.position;
-            outward.y = 0f;
-            outward = outward.sqrMagnitude > 0.001f ? outward.normalized : exitDoor.forward;
-            var go = new GameObject("ZonePortal");
-            go.transform.SetParent(kit.Markers, true);
-            go.transform.SetPositionAndRotation(exitDoor.position + outward * 0.5f + Vector3.up * 1.1f, Quaternion.LookRotation(outward));
-            var box = go.AddComponent<BoxCollider>();
-            box.isTrigger = true;
-            box.size = new Vector3(1.4f, 2.2f, 0.9f);
-            var portal = go.AddComponent<ZonePortal>();
-            portal.targetZone = targetZone;
-            portal.door = exitDoor.GetComponent<DoorController>();
         }
 
         static void BakeZone(string path)
@@ -325,6 +312,7 @@ namespace Backrooms.EditorTools.World
             if (rig.GetComponent<SprintController>() == null) rig.AddComponent<SprintController>();
             if (rig.GetComponent<HeadCollisionGuard>() == null) rig.AddComponent<HeadCollisionGuard>();
             if (rig.GetComponent<DesktopPlayerControls>() == null) rig.AddComponent<DesktopPlayerControls>();
+            MainSceneSetup.Configure(rig);
             QuestProjectSetup.SetupInteractionSimulator(false);
             foreach (var cam in rig.GetComponentsInChildren<Camera>(true))
             {
