@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-376585179663746788
+--- !u!114 &-6162170807638463136
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
@@ -41,9 +41,9 @@ MonoBehaviour:
   m_Name: ShellInteriorGrading
   m_EditorClassIdentifier: 
   components:
-  - {fileID: -376585179663746788}
-  - {fileID: 569553096188933280}
---- !u!114 &569553096188933280
+  - {fileID: -6162170807638463136}
+  - {fileID: 889848587086487040}
+--- !u!114 &889848587086487040
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}

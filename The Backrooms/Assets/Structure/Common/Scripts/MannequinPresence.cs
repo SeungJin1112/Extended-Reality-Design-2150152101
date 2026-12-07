@@ -75,6 +75,7 @@ namespace Backrooms
                     {
                         if (sting != null && Time.time - lastSting > 3f) sfx.PlayOneShot(sting, stingVolume);
                         lastSting = Time.time;
+                        ZoneAudio.Encounter();
                         state = State.Seen;
                         unseenFor = 0f;
                         break;

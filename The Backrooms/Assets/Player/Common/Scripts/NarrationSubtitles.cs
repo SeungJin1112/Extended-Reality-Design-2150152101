@@ -46,6 +46,24 @@ namespace Backrooms
 
         public static void Play(Line[] lines, Action done = null) => Instance.Enqueue(lines, done);
 
+        // 지금 나오는 자막과 대기 중인 자막을 끊고 바로 이 대사를 띄운다. (끊긴 묶음도 끝난 것으로 알린다)
+        public static void Interrupt(Line[] lines, Action done = null) => Instance.PlayNow(lines, done);
+
+        void PlayNow(Line[] lines, Action done)
+        {
+            StopAllCoroutines();
+            var dropped = new List<Action>();
+            if (current != null) dropped.Add(current);
+            while (pending.Count > 0) dropped.Add(pending.Dequeue().done);
+            current = null;
+            playing = false;
+            group.alpha = 0f;
+            foreach (var d in dropped) d?.Invoke();
+            Enqueue(lines, done);
+        }
+
+        Action current;
+
         void Awake()
         {
             if (instance != null && instance != this) { Destroy(gameObject); return; }
@@ -67,6 +85,7 @@ namespace Backrooms
             while (pending.Count > 0)
             {
                 var (lines, done) = pending.Dequeue();
+                current = done;
                 foreach (var line in lines)
                 {
                     speakerText.text = string.IsNullOrEmpty(line.speaker) ? "" : line.speaker;
@@ -78,6 +97,7 @@ namespace Backrooms
                     yield return Fade(0f);
                     yield return new WaitForSeconds(0.25f);
                 }
+                current = null;
                 done?.Invoke();
             }
             playing = false;

@@ -218,7 +218,7 @@ footer{margin-top:80px; padding-top:20px; border-top:1px solid var(--line); colo
     <a href="#scenes"><i>03</i>씬 · 엔티티 계층</a>
     <a href="#entities"><i>04</i>핵심 엔티티 · 컴포넌트</a>
     <a href="#flow"><i>05</i>핵심 흐름: 카드 → 엘리베이터</a>
-    <a href="#scripts"><i>06</i>런타임 스크립트 32종</a>
+    <a href="#scripts"><i>06</i>런타임 스크립트 33종</a>
     <a href="#interaction"><i>07</i>VR 상호작용 설계</a>
     <a href="#horror"><i>08</i>공포 연출 기술</a>
     <a href="#generation"><i>09</i>월드 생성 파이프라인</a>
@@ -253,8 +253,8 @@ footer{margin-top:80px; padding-top:20px; border-top:1px solid var(--line); colo
   </div>
   <div class="stats">
     <div class="stat"><b>5</b><span>구역 (각각 별도 씬)</span></div>
-    <div class="stat"><b>32</b><span>런타임 스크립트 · 2,835줄</span></div>
-    <div class="stat"><b>28</b><span>에디터 생성 · 검증 도구 · 8,355줄</span></div>
+    <div class="stat"><b>33</b><span>런타임 스크립트 · 3,232줄</span></div>
+    <div class="stat"><b>30</b><span>에디터 생성 · 검증 도구 · 10,100줄</span></div>
     <div class="stat"><b>738</b><span>정리된 에셋 (CC0 중심)</span></div>
   </div>
 </header>
@@ -265,11 +265,11 @@ footer{margin-top:80px; padding-top:20px; border-top:1px solid var(--line); colo
   <p class="sub">발표 첫 장에서 그대로 말하면 되는 내용입니다.</p>
 
   <div class="flow zones">
-    <div class="st"><span class="n">B3 · Zone00</span><b>연구 거점</b><span>튜토리얼. 연구원 · 무전 자막. 균열 너머로 백룸이 보인다.</span></div>
+    <div class="st"><span class="n">B3 · Zone00</span><b>연구 거점</b><span>튜토리얼. 연구원 · 무전 자막. 균열을 지나면 등 뒤의 길이 벽으로 막힌다.</span></div>
     <div class="st"><span class="n">B4 · Zone01</span><b>Level 0</b><span>노란 벽지 · 카펫 · 형광등 미로. 검은 형체.</span></div>
     <div class="st"><span class="n">B5 · Zone02</span><b>밤의 놀이공원</b><span>산울타리 미로 · 놀이기구. 광대 마네킹.</span></div>
     <div class="st"><span class="n">B6 · Zone03</span><b>풀룸</b><span>타일 수영장 · 수로. 고무오리 탈을 쓴 괴물.</span></div>
-    <div class="st"><span class="n">B3 · Zone04</span><b>텅 빈 거점</b><span>처음 그 장소, 아무도 없다. 엔딩.</span></div>
+    <div class="st"><span class="n">B3 · Zone04</span><b>텅 빈 거점</b><span>처음 그 장소, 아무도 없다. 괴물 없이 독백 · 엔딩.</span></div>
   </div>
 
   <div class="grid g3">
@@ -426,10 +426,10 @@ footer{margin-top:80px; padding-top:20px; border-top:1px solid var(--line); colo
   <div class="sec-head"><span class="no">05</span><h2>핵심 흐름 — 카드에서 다음 구역까지</h2></div>
   <p class="sub">한 구역을 끝내는 과정 전체를 실제 코드의 순서와 시간 값으로 정리했습니다.</p>
   <div class="tl">
-    <div class="ev"><b>1. 리더기를 빈손으로 만진다</b><span class="tm">CardReader.PressWithoutCard</span><p>빨간 LED · 거절음(<code>UiTones.Denied</code>) + 처음 한 번만 힌트 자막 "출입 카드가 있어야 열리는 것 같다…". 대기 중엔 LED가 1.6초 주기로 깜빡여 "여기에 대라"는 신호를 준다.</p></div>
+    <div class="ev"><b>1. 리더기를 빈손으로 만진다</b><span class="tm">CardReader.PressWithoutCard</span><p>빨간 LED · 거절음(<code>UiTones.Denied</code>) + 처음 한 번만 주인공 혼잣말 "안 열려… 어딘가 이걸 열 수 있는 카드키가 있을 거야.". 대기 중엔 LED가 1.6초 주기로 깜빡여 "여기에 대라"는 신호를 준다.</p></div>
     <div class="ev"><b>2. 캐비닛 가운데 서랍을 당긴다</b><span class="tm">DrawerController</span><p>손잡이를 잡으면(<code>selectEntered</code>) 손 위치를 캐비닛 로컬 +Z 축에 투영해 서랍이 따라온다. 최대 0.4m, 초당 2.5m로 제한(레일 마찰감). 놓으면 관성으로 조금 미끄러지다 멈춘다.</p></div>
     <div class="ev"><b>3. 카드가 빛난다 → 집는다</b><span class="tm">Keycard</span><p>카드 불빛은 <b>서랍이 60% 이상 열렸을 때만</b> 켜진다(닫힌 서랍 틈으로 새어 나와 진짜가 들키지 않게). 집는 순간 서랍(구역) 밑에서 빠져 씬 루트로 이동 → 구역이 꺼져도 손에 남는다.</p></div>
-    <div class="ev"><b>4. 카드를 리더기에 댄다</b><span class="tm">CardReader.OnTriggerEnter → Grant</span><p>감지 영역(트리거)에 들어온 콜라이더의 부모에 <code>Keycard</code>가 있으면 승인. 초록 LED + 승인음 → <code>ElevatorController.Unlock()</code>.</p></div>
+    <div class="ev"><b>4. 카드를 리더기에 댄다</b><span class="tm">CardReader.OnTriggerEnter → Grant</span><p>감지 영역(트리거)에 들어온 콜라이더의 부모에 <code>Keycard</code>가 있고, <b>그 카드가 이 구역 캐비닛에서 나온 카드(<code>HomeZone</code>)일 때만</b> 승인. 다른 구역 카드는 빈손과 똑같이 거절. 초록 LED + 승인음 → <code>ElevatorController.Unlock()</code>.</p></div>
     <div class="ev"><b>5. 딩 — 문이 열린다</b><span class="tm">0.6s 후 딩 → 0.7s → 문 1.8s</span><p>문짝들(바깥 4 + 안쪽 4)을 <code>SmoothStep</code> 곡선으로 각자의 열림 오프셋만큼 이동.</p></div>
     <div class="ev"><b>6. 칸 안에서 불 켜진 층 버튼을 누른다</b><span class="tm">ElevatorButton → OnButton</span><p>버튼은 손끝이 4.5cm 안에 들어오면 눌린다(<code>XRHands.AnyWithin</code>). 출발 조건: 출발용 · 잠금 해제 · 바쁘지 않음 · 목표 층 버튼 · 문 완전히 열림 · <b>플레이어가 칸 안(문턱 25cm 제외)</b>. 하나라도 아니면 버저음.</p></div>
     <div class="ev"><b>7. 문 닫힘 → 모터 소리 → 조명 깜빡임</b><span class="tm">0.6s → 문 1.8s → 2.4s</span><p>층 표시 ▼ 표시, 칸 조명이 가끔 25~60%로 떨어졌다 돌아온다.</p></div>
@@ -442,11 +442,11 @@ footer{margin-top:80px; padding-top:20px; border-top:1px solid var(--line); colo
 <!-- ============ 06 SCRIPTS ============ -->
 <section id="scripts">
   <div class="sec-head"><span class="no">06</span><h2>런타임 스크립트 레퍼런스</h2></div>
-  <p class="sub">빌드에 들어가는 스크립트 32개 전부. 탭으로 분류했습니다. 각 카드의 <span style="color:var(--teal)">Q&amp;A 포인트</span>는 질문이 나올 만한 부분입니다.</p>
+  <p class="sub">빌드에 들어가는 스크립트 33개 전부. 탭으로 분류했습니다. 각 카드의 <span style="color:var(--teal)">Q&amp;A 포인트</span>는 질문이 나올 만한 부분입니다.</p>
   <div class="tabs" data-tabs="scripts">
     <button class="on" data-pane="sp-player">플레이어 (12)</button>
     <button data-pane="sp-objects">사물 · 상호작용 (7)</button>
-    <button data-pane="sp-zone">구역 · 진행 (4)</button>
+    <button data-pane="sp-zone">구역 · 진행 (5)</button>
     <button data-pane="sp-horror">공포 연출 (3)</button>
     <button data-pane="sp-fx">사운드 · 시각 · 연출 (6)</button>
   </div>
@@ -520,6 +520,7 @@ footer{margin-top:80px; padding-top:20px; border-top:1px solid var(--line); colo
       <div class="path">Player/Common/Scripts/NarrationSubtitles.cs</div>
       <p class="one">VR 자막. 시선 앞 1.6m에 떠 있는 World Space 패널을 만들고 머리를 천천히 따라온다.</p>
       <dl><dt>핵심 로직</dt><dd>대사 묶음을 큐에 쌓아 순서대로 재생 · 글자 수 × 0.085초(2.5~8초)만큼 표시 · 페이드 0.35초. 앞에 벽이 있으면 Raycast로 거리를 줄여 자막이 벽에 묻히지 않게.</dd>
+      <dt>Interrupt()</dt><dd>재생 중인 대사를 끊고 새 대사를 바로 띄운다. 끊긴 묶음의 완료 콜백(<code>done</code>)은 그 자리에서 호출해 기다리던 쪽이 멈추지 않게. 통로가 막힌 직후 혼잣말처럼 "지금 당장" 나와야 하는 대사용.</dd>
       <dt>선명도</dt><dd>3000×480 캔버스 × 0.0005 스케일, 폰트 112 — "큰 글자를 작게 줄여" 그려야 VR에서 선명하다.</dd></dl></article>
 
     <article class="sc"><header><h4>NarrationSequence</h4><span class="tag rt">MonoBehaviour</span></header>
@@ -539,7 +540,7 @@ footer{margin-top:80px; padding-top:20px; border-top:1px solid var(--line); colo
     <article class="sc"><header><h4>Keycard</h4><span class="tag rt">MonoBehaviour</span><span class="tag xr">XRGrabInteractable</span></header>
       <div class="path">Objects/Common/Scripts/Keycard.cs</div>
       <p class="one">서랍 속 출입 카드. 집기 전엔 서랍을 따라 움직이고(Kinematic), 집으면 떨어져 나와 손에 들린다.</p>
-      <dl><dt>상태</dt><dd><code>Taken</code>(한 번이라도 집음) · <code>InHand</code>(지금 손에 있음)</dd>
+      <dl><dt>상태</dt><dd><code>Taken</code>(한 번이라도 집음) · <code>InHand</code>(지금 손에 있음) · <code>HomeZone</code>(놓여 있던 구역 씬 루트 이름, <code>Awake</code>에서 기록 — 씬 루트로 빼낸 뒤에도 유지)</dd>
       <dt>핵심 로직</dt><dd>① 테두리 발광: <code>MaterialPropertyBlock</code>으로 색을 사인파로 맥동(머티리얼 복제 없음). ② 불빛은 서랍 60% 이상 열렸을 때만. ③ 놓으면 XRI가 Kinematic으로 되돌리므로 <b>두 번의 FixedUpdate 뒤</b> 다시 Dynamic으로 바꿔 떨어지게.</dd>
       <dt>설정</dt><dd><code>retainTransformParent = false</code> — 놓아도 서랍으로 돌아가지 않음. <code>ContinuousSpeculative</code> 충돌로 얇은 카드가 바닥을 뚫지 않게.</dd></dl>
       <div class="qa">실제 카드(86×54mm)보다 조금 크게 만들었습니다. VR에서 잡기 쉽게 하기 위함입니다.</div></article>
@@ -554,9 +555,10 @@ footer{margin-top:80px; padding-top:20px; border-top:1px solid var(--line); colo
     <article class="sc"><header><h4>CardReader</h4><span class="tag rt">MonoBehaviour</span><span class="tag if">IPlayerInteractable</span></header>
       <div class="path">Objects/Common/Scripts/CardReader.cs</div>
       <p class="one">엘리베이터 호출 패널의 카드 리더기. 카드 몸체가 감지 영역에 실제로 들어와야 열린다.</p>
-      <dl><dt>판정</dt><dd><code>OnTriggerEnter</code> → <code>other.GetComponentInParent&lt;Keycard&gt;()</code>. 손에 든 채 대도, 그냥 올려놔도 된다.</dd>
+      <dl><dt>판정</dt><dd><code>OnTriggerEnter</code> → <code>other.GetComponentInParent&lt;Keycard&gt;()</code> → <code>card.HomeZone == transform.root.name</code>이면 승인, 아니면 거절. 손에 든 채 대도, 그냥 올려놔도 된다.</dd>
       <dt>LED</dt><dd>대기: 1.6초 주기 깜빡임 · 거절: 빨강 0.6초 · 승인: 초록 고정. <code>sharedMaterial</code> 교체(같은 재질이면 건너뜀).</dd>
-      <dt>힌트</dt><dd>카드 없이 패널을 누르면 거절음 + 처음 한 번만 자막.</dd></dl></article>
+      <dt>힌트</dt><dd>카드 없이 패널을 누르면 거절음 + 처음 한 번만 주인공 혼잣말 "안 열려… 어딘가 이걸 열 수 있는 카드키가 있을 거야." (모든 구역 공통)</dd></dl>
+      <div class="qa">"카드를 계속 들고 다니는 게 불편하다"는 의견 → 카드는 손에 둔 채로 두되, 리더기가 <b>자기 구역 카드만</b> 받게 했습니다. 구역 이동 때 집었던 카드는 <code>ZoneDirector</code>가 지우므로 이 검사는 이중 안전장치입니다.</div></article>
 
     <article class="sc"><header><h4>ElevatorController</h4><span class="tag rt">MonoBehaviour</span><span class="tag">코루틴 시퀀스</span></header>
       <div class="path">Objects/Common/Scripts/ElevatorController.cs · 249줄</div>
@@ -614,8 +616,20 @@ footer{margin-top:80px; padding-top:20px; border-top:1px solid var(--line); colo
     <article class="sc"><header><h4>EndingSequence</h4><span class="tag rt">MonoBehaviour</span><span class="tag">트리거</span></header>
       <div class="path">Structure/Common/Scripts/EndingSequence.cs</div>
       <p class="one">마지막 구역의 균열 앞에 들어서면 체험이 끝난다.</p>
-      <dl><dt>순서</dt><dd>무전 잡음 → 자막 "…거점, 응답하라" → 심장 박동(점점 커짐) → 형광등이 먼 쪽부터 0.9초 간격으로 꺼짐 → 2.5초 암전 → 카메라를 UI 레이어만 그리게(<code>cullingMask = 1&lt;&lt;5</code>) → 어둠 속 "THE BACKROOMS / 당신은 아직, 그 안에 있습니다." → <code>SceneManager.LoadScene(0)</code>.</dd>
-      <dt>안정성</dt><dd>코루틴을 ScreenFader(플레이어 쪽)에서 돌리고, 소리 오브젝트는 <code>DontDestroyOnLoad</code>.</dd></dl></article>
+      <dl><dt>시작</dt><dd>트리거에 들어선 뒤 <code>delay</code> 25초 동안 텅 빈 거점을 둘러볼 시간을 준다. 시작하면 구역 괴물을 모두 끄고, 구역 BGM을 6초(<code>musicFade</code>)에 걸쳐 줄인다.</dd>
+      <dt>순서</dt><dd>무전 잡음 → 관측팀 "…거점, 응답하라. 거기 누구 남아 있나? …응답하라." → 심장 박동 → 주인공 독백 <code>resignedLines</code> "……" / "다들 어디로 간 거지… 여기가 아니라고…?" / "이제 어디로 가야 하지? 간다고… 과연 끝이 있을까…?" (그동안 박동이 느려지고 작아짐 — 체념) → 다시 무전 <code>fadeRadioLine</code> "응답 바람… 응답 바람…" → 형광등이 먼 쪽부터 하나씩 꺼짐 → 5초에 걸쳐 암전 → 카메라를 UI 레이어만 그리게(<code>cullingMask = 1&lt;&lt;5</code>) → 어둠 속 "THE BACKROOMS" 타이틀 → <code>SceneManager.LoadScene(0)</code>.</dd>
+      <dt>안정성</dt><dd>코루틴을 ScreenFader(플레이어 쪽)에서 돌리고, 소리 오브젝트는 <code>DontDestroyOnLoad</code>.</dd></dl>
+      <div class="qa">마지막 구역은 괴물이 아예 배치되지 않습니다(<code>ZoneEvents</code>가 중간 구역에만 배치). 엔딩은 공포보다 "돌아왔는데 아무도 없다"는 허무와 독백에 집중했습니다.</div></article>
+
+    <article class="sc"><header><h4>PassageSeal</h4><span class="tag rt">MonoBehaviour</span><span class="tag">트리거 · 코루틴</span></header>
+      <div class="path">Structure/Common/Scripts/PassageSeal.cs · 136줄</div>
+      <p class="one">방금 지나온 통로가 사라지고 벽이 된다. "돌아갈 수 없다"를 말이 아니라 공간으로 알려 주는 장치.</p>
+      <dl><dt>구성</dt><dd><code>hide</code>(사라질 것: 균열 가장자리 · 엘리베이터) / <code>show</code>(나타날 벽, 씬에서는 꺼 둠) / <code>passage</code>(원래 통로 위치 표식 — 거리 · 시선 판정 기준)</dd>
+      <dt>발동</dt><dd>머리가 <code>area</code> 상자 안 + 통로에서 <code>minDistance</code> 이상. <code>armDistance</code>: 먼저 통로 가까이 있었던 적이 있어야 함(도착 직후 오작동 방지). <code>lookAway</code>: 통로가 시선에서 80° 넘게 벗어났을 때만.</dd>
+      <dt>A · Level 0 도착</dt><dd>타고 온 엘리베이터가 <b>안 보는 사이 몰래</b> 벽이 된다(armDistance 3m · minDistance 4m · lookAway).</dd>
+      <dt>B · 연구 거점 균열</dt><dd>균열을 빠져나오면 <b>화면이 흔들리며(2.6초 · 진폭 9cm)</b> 그 사이 벽으로 바뀐다. 흔들림은 헤드 트래킹이 덮어쓰지 않게 카메라 부모(<code>CameraFloorOffsetObject</code>)를 Perlin 노이즈로 흔들고, 낮은 울림은 실행 중에 합성(<code>AudioClip.Create</code>). 0.6초 뒤 주인공 혼잣말 <code>afterLines</code>를 <code>NarrationSubtitles.Interrupt</code>로 띄운다: "뭐야…?!" / "방금 지나온 균열이… 없어." / "돌아갈 길이… 사라졌어…". 무엇을 해야 하는지는 알려 주지 않는다.</dd>
+      <dt>벽 조명</dt><dd>새 벽은 <b>방 모서리부터 모서리까지 벽면 전체</b>(천장까지, 1cm 앞)를 통째로 덮는다. 라이트맵을 구울 때만 벽을 켜고 엘리베이터 같은 프로브 물체는 꺼서, 벽이 <b>제자리에서 같이 구워진다</b> → 바뀐 뒤에도 주변 벽과 밝기 이음새가 없다.</dd></dl>
+      <div class="qa">"벽을 실시간 조명으로 밝히면?" → Quest에서 비싸고 구운 주변과 색이 어긋납니다. 그래서 벽을 미리 그 자리에 넣어 굽고, 실행 중에는 켜기만 합니다.</div></article>
   </div></div>
 
   <!-- HORROR -->
@@ -631,9 +645,10 @@ footer{margin-top:80px; padding-top:20px; border-top:1px solid var(--line); colo
     <article class="sc"><header><h4>MannequinPresence</h4><span class="tag rt">MonoBehaviour</span><span class="tag">상태 머신</span></header>
       <div class="path">Structure/Common/Scripts/MannequinPresence.cs</div>
       <p class="one">괴물. 쫓아오지도, 움직이지도, 해치지도 않는다. "등 뒤에 서 있다가 돌아보면 들킨다".</p>
-      <dl><dt>상태</dt><dd><b>Waiting</b> → (차례 오면) 자리 고르기 → <b>Placed</b> → (보는 순간) 효과음 → <b>Seen</b> → (1.2초 이상 안 보면) 사라짐 → Waiting</dd>
+      <dl><dt>상태</dt><dd><b>Waiting</b> → (차례 오면) 자리 고르기 → <b>Placed</b> → (보는 순간) 효과음 + <code>ZoneAudio.Encounter()</code>(배경음 전환) → <b>Seen</b> → (1.2초 이상 안 보면) 사라짐 → Waiting</dd>
       <dt>자리 고르기</dt><dd>12개 후보 중: 4.5~20m · 같은 층 · 지금 화면 밖 · 가리는 벽 없음. 점수 = <code>-dot(정면, 방향)</code> + 랜덤 0.4 − 거리×0.01 → <b>등 뒤일수록</b> 높다.</dd>
-      <dt>전역 규칙</dt><dd><code>static active</code>로 세계에 한 마리만. 사라진 뒤 10~20초 쉼(<code>globalGap</code>). 구역 진입 후 8초 뒤 첫 등장. 25초 못 보면 다른 자리로.</dd></dl>
+      <dt>전역 규칙</dt><dd><code>static active</code>로 세계에 한 마리만. 사라진 뒤 10~20초 쉼(<code>globalGap</code>). 구역 진입 후 8초 뒤 첫 등장. 25초 못 보면 다른 자리로.</dd>
+      <dt>배치 구역</dt><dd>중간 구역(Level 0 · 놀이공원 · 풀룸)에만. 튜토리얼(연구 거점)과 엔딩(빈 거점)에는 없다.</dd></dl>
       <div class="qa">"AI가 쫓아오나요?" → 의도적으로 안 쫓아옵니다. VR에서 추격은 멀미와 좌절을 부르고, "돌아봤더니 있다"가 더 오래 무섭습니다.</div></article>
 
     <article class="sc"><header><h4>UnseenShifter</h4><span class="tag rt">MonoBehaviour</span></header>
@@ -649,7 +664,8 @@ footer{margin-top:80px; padding-top:20px; border-top:1px solid var(--line); colo
       <div class="path">Structure/Common/Scripts/ZoneAudio.cs</div>
       <p class="one">구역 전체에 깔리는 소리: BGM 레이어(2D) · 먼 곳 효과음(3D) · 기본 발소리.</p>
       <dl><dt>BGM</dt><dd>레이어마다 AudioSource 자동 추가 · 시작 위치를 랜덤으로 달리해 반복 지점이 겹치지 않게 · 4초 페이드 인.</dd>
-      <dt>먼 소리</dt><dd>14~32초마다 플레이어 기준 <b>70°~290°(옆 · 뒤)</b> 방향 7~14m 지점에서 한 번 재생 → "뒤에 뭔가 있다".</dd></dl></article>
+      <dt>먼 소리</dt><dd>14~32초마다 플레이어 기준 <b>70°~290°(옆 · 뒤)</b> 방향 7~14m 지점에서 한 번 재생 → "뒤에 뭔가 있다".</dd>
+      <dt>마주침 음악</dt><dd>괴물과 눈이 마주치면(<code>static Encounter()</code>) 충격음 + 평소 BGM을 15%로 줄이고(0.6초) 구역별 마주침 음악으로 전환, 마지막으로 마주친 뒤 10초가 지나면 4초에 걸쳐 원래대로. Level 0: 드론 + 심장 박동 · 놀이공원: 음 나간 왈츠 + 심장 · 풀룸: 물속 울림 + 심장. 괴물 없는 연구 거점 · 빈 거점은 없음.</dd></dl></article>
 
     <article class="sc"><header><h4>AmbientEmitter</h4><span class="tag rt">MonoBehaviour</span></header>
       <div class="path">Structure/Common/Scripts/AmbientEmitter.cs</div>
@@ -730,7 +746,9 @@ footer{margin-top:80px; padding-top:20px; border-top:1px solid var(--line); colo
       <tr><td>깜빡이는 형광등</td><td>FlickerFixture</td><td>지직거리는 소리와 함께 등만 꺼졌다 켜짐</td></tr>
       <tr><td>안개와 짧은 시야</td><td>ZoneAtmosphere</td><td>Level 0은 36m 이후 완전히 안개 → 복도 끝이 보이지 않음</td></tr>
       <tr><td>가짜 캐비닛</td><td>ZoneEvents (Decoy)</td><td>똑같이 생긴 빈 캐비닛 4~6개 → 서랍을 열 때마다 기대와 실망</td></tr>
-      <tr><td>엔딩</td><td>EndingSequence</td><td>처음 그 기지로 돌아왔지만 아무도 없다 → 소등 → 타이틀</td></tr>
+      <tr><td>마주침 음악</td><td>ZoneAudio (encounter)</td><td>돌아봐서 괴물을 본 순간 충격음과 함께 배경음이 심장 박동 음악으로 바뀌고 10초 뒤 돌아옴</td></tr>
+      <tr><td>사라진 통로</td><td>PassageSeal</td><td>균열을 빠져나오면 흔들림과 함께 등 뒤가 벽이 되고, 타고 온 엘리베이터는 안 보는 사이 벽이 된다</td></tr>
+      <tr><td>엔딩</td><td>EndingSequence</td><td>처음 그 기지로 돌아왔지만 아무도 없다(괴물도 없음) → 무전 · 체념 독백 → 응답 없는 무전 속 소등 → 타이틀</td></tr>
     </tbody>
   </table></div>
 </section>
@@ -845,7 +863,7 @@ k.AreaLight(…); k.LightProbes(<span class="c-n">4f</span>, <span class="c-n">0
       <tr><td><b>Zone01 Level 0</b></td><td>B4</td><td>x 100</td><td>64×64m · 2.75m</td><td>4m 칸 16×16 미로, 벽지 · 카펫 · 형광등, 일부 꺼진 등 · 얼룩</td><td>검은 형체 3 · 5</td></tr>
       <tr><td><b>Zone02 놀이공원</b></td><td>B5</td><td>x 200</td><td>92×92m · 하늘 열림</td><td>산울타리 · 대기열 난간 · 매점 부스 미로 + 광장(회전목마 · 관람차 · 찻잔 · 드롭타워 · 서커스 천막), 롤러코스터, 입구 게이트, 밤하늘</td><td>광대 4 · 6</td></tr>
       <tr><td><b>Zone03 풀룸</b></td><td>B6</td><td>x 300</td><td>홀 36×92m(3.4m) + 갤러리 30×44m(8.5m)</td><td>수로 · 수조 7개, 기둥, 타일 칸막이 미로, 아치 갤러리 · 계단 위 출구</td><td>오리 괴물 3 · 4</td></tr>
-      <tr><td><b>Zone04 빈 거점</b></td><td>B3</td><td>x 400</td><td>Zone00과 동일</td><td>같은 기지, 연구원 · 장비 없이 어둡게. 균열 앞 엔딩 트리거</td><td>검은 형체 2 · —</td></tr>
+      <tr><td><b>Zone04 빈 거점</b></td><td>B3</td><td>x 400</td><td>Zone00과 동일</td><td>같은 기지, 연구원 · 장비 없이 어둡게. 균열 앞 엔딩 트리거</td><td>없음 · — (엔딩 독백)</td></tr>
     </tbody>
   </table></div>
 
@@ -859,7 +877,7 @@ k.AreaLight(…); k.LightProbes(<span class="c-n">4f</span>, <span class="c-n">0
   <div class="pane on" id="z0"><div class="grid g2">
     <figure><div class="shot wide"><img src="presentation/img/zone00-breach.jpg" alt="균열"></div><figcaption>균열 앞 — 통제선 · 조명 · 조사 중인 연구원</figcaption></figure>
     <figure><div class="shot wide"><img src="presentation/img/zone00-security.jpg" alt="경비실"></div><figcaption>경비실 — CCTV 화면은 코드로 그린 텍스처</figcaption></figure>
-  </div><p class="small muted">특징: 튜토리얼 구역. 캐비닛이 승강장 근처 눈에 띄는 곳에 하나. 나레이션 자막이 목적을 알려 준다.</p></div>
+  </div><p class="small muted">특징: 튜토리얼 구역. 무전(관측팀)이 균열 앞으로 부르고, 현장 연구원이 "균열을 따라 탐사를 진행하라는 명령"을 전달한다. <b>튜토리얼은 균열을 지나는 데까지</b> — 빠져나오면 화면이 흔들리며 균열이 벽이 되고(<code>PassageSeal</code>), 주인공 혼잣말 "돌아갈 길이… 사라졌어…" 뒤로는 아무도 할 일을 알려 주지 않는다.</p></div>
   <div class="pane" id="z1"><div class="grid g2">
     <figure><div class="shot wide"><img src="presentation/img/zone01-entry.jpg" alt="Level 0"></div><figcaption>Level 0 입구 — 형광등 패널은 Unlit 재질 + Area Light로 구움</figcaption></figure>
     <figure><div class="shot square"><img src="presentation/img/keymap-zone01.jpg" alt="Level0 지도"></div><figcaption>평면도 · 초록 입구 → 빨강 진짜 캐비닛(노랑 경로), 회색 가짜</figcaption></figure>
@@ -879,7 +897,7 @@ k.AreaLight(…); k.LightProbes(<span class="c-n">4f</span>, <span class="c-n">0
   <div class="pane" id="z4"><div class="grid g2">
     <figure><div class="shot wide"><img src="presentation/img/zone04-breach.jpg" alt="빈 거점"></div><figcaption>빈 거점의 균열 — 여기 들어서면 엔딩</figcaption></figure>
     <figure><div class="shot square"><img src="presentation/img/keymap-zone00.jpg" alt="연구 거점 지도"></div><figcaption>연구 거점 평면도(Zone04도 같은 구조)</figcaption></figure>
-  </div></div>
+  </div><p class="small muted">괴물 · 마주침 음악 없음. 균열 앞에 들어서면 25초 동안 둘러볼 시간을 준 뒤 엔딩이 시작된다(무전 → 체념 독백 → "응답 바람…" 속 소등). 출구 문은 없다.</p></div>
 </section>
 
 <!-- ============ 12 RENDER ============ -->
@@ -910,7 +928,9 @@ k.AreaLight(…); k.LightProbes(<span class="c-n">4f</span>, <span class="c-n">0
     <thead><tr><th>층위</th><th>방식</th><th>스크립트</th></tr></thead>
     <tbody>
       <tr><td>배경(2D)</td><td>구역 전체 루프 레이어</td><td>ZoneAudio.music</td></tr>
+      <tr><td>마주침(2D)</td><td>괴물을 본 순간 충격음 + 심장 박동 음악으로 교차 전환, 10초 뒤 복귀</td><td>ZoneAudio.encounterMusic</td></tr>
       <tr><td>먼 소리(3D)</td><td>플레이어 옆 · 뒤 7~14m에서 가끔</td><td>ZoneAudio.distant</td></tr>
+      <tr><td>연출 소리(2D)</td><td>통로가 막힐 때 낮은 울림 · 엔딩 무전 잡음 · 심장 박동(점점 느려짐)</td><td>PassageSeal, EndingSequence</td></tr>
       <tr><td>사물 소리(3D)</td><td>소품 위치에서 루프/간헐</td><td>AmbientEmitter, FlickerFixture</td></tr>
       <tr><td>내 소리</td><td>걸음 속도 따라 발소리, 바닥 영역별 교체</td><td>PlayerFootsteps, FootstepSurface</td></tr>
       <tr><td>UI 피드백(3D)</td><td>삑 · 딸깍 · 버저 · 스르륵</td><td>UiTones</td></tr>
@@ -925,7 +945,9 @@ k.AreaLight(…); k.LightProbes(<span class="c-n">4f</span>, <span class="c-n">0
   <p class="sub">"테스트는 어떻게 했나요?"의 답. 사람이 매번 헤드셋을 쓰고 다섯 구역을 끝까지 돌 수는 없기 때문에 만든 도구들입니다.</p>
   <div class="scripts">
     <article class="sc"><header><h4>RouteValidator</h4><span class="tag ed">Editor</span></header><p class="one">구역마다 충돌체로 임시 NavMesh를 구워 실제로 걸어갈 수 있는지 확인.</p><dl><dt>경로</dt><dd>입구 → 캐비닛 앞 → 출발 승강장 → 칸 안 (마지막 구역은 입구 → 엔딩)</dd><dt>결과</dt><dd>RouteReport.txt + 엘리베이터 · 캐비닛 · 괴물 자리 스크린샷</dd></dl></article>
-    <article class="sc"><header><h4>FlowTestRunner</h4><span class="tag ed">Editor · Play</span></header><p class="one">Play 모드에서 데스크톱 조작을 흉내 내 처음부터 엔딩까지 자동 진행.</p><dl><dt>시나리오</dt><dd>카드 없이 리더기(거부 · 자막 확인) → 서랍 열기 → 카드 집기 → 리더기 → 문 열림 → 칸 밖 · 틀린 층 버튼은 무시되는지 → 목표 층 → 다음 구역 · 이전 구역 꺼짐 확인 → … → 엔딩</dd><dt>결과</dt><dd>FlowReport.txt + 단계별 스크린샷 36장</dd></dl></article>
+    <article class="sc"><header><h4>FlowTestRunner</h4><span class="tag ed">Editor · Play</span></header><p class="one">Play 모드에서 데스크톱 조작을 흉내 내 처음부터 엔딩까지 자동 진행.</p><dl><dt>시나리오</dt><dd>균열 통과 → 벽으로 막힘 · 주인공 혼잣말 확인 → 카드 없이 리더기(거부 · 자막 확인) → 서랍 열기 → 카드 집기 → 리더기 → 문 열림 → 칸 밖 · 틀린 층 버튼은 무시되는지 → 목표 층 → 다음 구역 · 이전 구역 꺼짐 확인 → 도착 엘리베이터가 벽이 되는지 → … → 엔딩</dd><dt>결과</dt><dd>FlowReport.txt + 단계별 스크린샷 36장</dd></dl></article>
+    <article class="sc"><header><h4>DemoPlayRunner</h4><span class="tag ed">Editor · Play</span></header><p class="one">관전 모드. Play를 누르면 주인공이 스스로 걸어 다니며 처음부터 엔딩까지 진행하는 모습을 사람이 지켜볼 수 있다(메뉴 <code>Backrooms/8d. Demo Play (관전)</code>).</p><dl><dt>방법</dt><dd>구역마다 NavMesh를 구워 경로를 따라 걷고, 고개를 돌려 둘러보고, 앞의 문을 연다. 리더기 거부 → 캐비닛 서랍 → 카드(낮으면 웅크림) → 리더기 → 층 버튼 → 마지막 구역에선 엔딩까지 걸어가 대기. 4초마다 단계 · 위치 로그.</dd><dt>막힘 대처</dt><dd>1.2초 동안 8cm도 못 가면 그 모퉁이를 건너뛰고, 마지막 지점이면 목표 쪽으로 살짝 밀어 준다. 에러로 에디터가 일시정지(Error Pause)되면 자동으로 풀어 계속 진행.</dd></dl></article>
+    <article class="sc"><header><h4>QaChecks</h4><span class="tag ed">Editor</span></header><p class="one">막힌 통로 벽이 주변 벽과 같은 밝기로 보이는지 확인하는 도구.</p><dl><dt>SealShots</dt><dd>막히기 전 · 후를 같은 자리에서 찍어 <code>Temp/QaShots/seal_*_before/after.png</code>로 저장하고, 벽과 주변 벽의 밝기 · 라이트맵 번호를 보고서로 남긴다.</dd><dt>CalibrateSeals</dt><dd>벽 색을 원래 벽지 색에서 시작해 밝기 비율(감마 2.2 보정)만큼 반복 보정.</dd></dl></article>
     <article class="sc"><header><h4>WalkCheck</h4><span class="tag ed">Editor</span></header><p class="one">플레이어 캡슐(반경 0.25m)이 실제로 지나갈 수 있는 곳을 0.1m 해상도 지도로.</p><dl><dt>판정</dt><dd>칸마다 바닥 Raycast + <code>CheckCapsule</code> → 입구에서 퍼져 나가며(오를 수 있는 높이 0.26m) 도달 여부, 물 속 칸에서 마른 바닥까지 걸어 나올 수 있는지 역방향 탐색</dd><dt>사례</dt><dd>수영장 "빠지면 못 나옴" 문제 발견 → 입수 계단 추가 후 갇히는 칸 0 확인</dd></dl></article>
     <article class="sc"><header><h4>KeyMap</h4><span class="tag ed">Editor</span></header><p class="one">테스트용 평면도: 입구(초록) · 진짜 캐비닛(빨강) · 가짜(회색) · 출발 엘리베이터(파랑) · 경로(노랑).</p><dl><dt>결과</dt><dd>{구역}_KeyMap.png + KeyLocations.txt (방향 · 직선 거리 · 걸어서 거리)</dd></dl></article>
     <article class="sc"><header><h4>EditorJobBridge</h4><span class="tag ed">[InitializeOnLoad]</span></header><p class="one"><code>Temp/BackroomsJobs/request.txt</code>에 명령을 쓰면 에디터가 1초마다 읽어 실행.</p><dl><dt>명령</dt><dd><code>refresh</code>(재컴파일) · <code>KEY=VALUE</code>(환경 변수) · <code>Backrooms.EditorTools.클래스.메서드</code>(인자 없는 static만)</dd><dt>안전</dt><dd><code>Backrooms.EditorTools.</code>로 시작하지 않으면 거부. Play 중 · 컴파일 중에는 대기.</dd></dl></article>
@@ -951,6 +973,10 @@ k.AreaLight(…); k.LightProbes(<span class="c-n">4f</span>, <span class="c-n">0
       <tr><td>같은 무전이 반복 재생</td><td>구역 씬 재로드 · 트리거 재진입</td><td>이름 기준 static HashSet + 시작 시 초기화</td></tr>
       <tr><td>수영장에 빠지면 못 나옴 · 수로 사이가 막힘</td><td>깊이 0.9~2.2m &gt; 점프 0.9m, 사다리는 장식 · 수조마다 독립 벽</td><td>수조마다 단 ≤0.2m 입수 계단, 이어지는 수조는 사이 벽 제거(<code>PoolBasin gaps</code>) · WalkCheck로 검증</td></tr>
       <tr><td>머리를 벽에 넣으면 벽 너머가 보임</td><td>CharacterController는 몸통만 막음</td><td>HeadCollisionGuard로 머리 침투만큼 밀어냄</td></tr>
+      <tr><td>통로를 막은 벽만 밝기가 달라 이음새가 보임</td><td>나중에 생기는 벽은 라이트맵에 없어 프로브 빛만 받음 · 구멍 크기만 덮으면 주변 벽의 그라데이션과 어긋남</td><td>벽면을 <b>모서리부터 모서리까지 통째로</b> 덮고, 굽기 때만 켜서 제자리에서 같이 구움. 엘리베이터처럼 라이트맵을 안 쓰는 물체는 굽는 동안 끔</td></tr>
+      <tr><td>벽으로 바꾼 뒤 막힘 판정이 이상해짐</td><td>거리 · 시선 기준점을 벽 중심으로 바꿔 원래 통로 위치와 달라짐</td><td>원래 통로 자리에 별도 <code>Passage</code> 표식을 두고 그것을 기준으로 판정</td></tr>
+      <tr><td>자동 진행 중 플레이어가 멈춤</td><td>에디터 Error Pause — 에러 로그 하나에 게임 시간(<code>Time.time</code>)이 멈춤</td><td>관전 모드가 매 프레임 일시정지를 풀어 줌 · 벽 · 서랍에 걸리면 모퉁이 건너뛰기</td></tr>
+      <tr><td>다른 구역 카드로 리더기가 열릴 수 있음</td><td>리더기는 "카드인가"만 확인</td><td>카드에 <code>HomeZone</code>을 기록하고 리더기가 자기 구역 카드만 승인</td></tr>
     </tbody>
   </table></div>
 </section>
@@ -974,7 +1000,7 @@ k.AreaLight(…); k.LightProbes(<span class="c-n">4f</span>, <span class="c-n">0
 
   <details><summary>카드 말고 다른 물건을 리더기에 대면 열리나요?</summary><div class="ans"><p>아니요. 감지 영역에 들어온 콜라이더의 부모에 <code>Keycard</code> 컴포넌트가 있을 때만 승인합니다. 손(컨트롤러)만 대면 거절음과 힌트 자막이 나옵니다.</p></div></details>
 
-  <details><summary>이전 구역 카드를 들고 다음 구역 리더기에 쓰면?</summary><div class="ans"><p>안 됩니다. 구역을 이동하는 순간(화면이 어두울 때) 한 번이라도 집은 카드는 모두 삭제됩니다. 다음 구역에서 새 카드를 찾아야 합니다.</p></div></details>
+  <details><summary>이전 구역 카드를 들고 다음 구역 리더기에 쓰면?</summary><div class="ans"><p>안 됩니다. 구역을 이동하는 순간(화면이 어두울 때) 한 번이라도 집은 카드는 모두 삭제됩니다. 다음 구역에서 새 카드를 찾아야 합니다. 여기에 더해 카드는 자기가 놓여 있던 구역(<code>HomeZone</code>)을 기억하고, 리더기는 같은 구역 카드만 받습니다(이중 안전장치).</p></div></details>
 
   <details><summary>멀리서 레이로 카드를 잡을 수 있나요?</summary><div class="ans"><p>없습니다. XRI의 Select Filter 확장 지점에 <code>NearOnly</code>를 달아, 손이 물체 표면에서 0.12~0.3m 안일 때만 잡기 · 누르기를 허용합니다. 직접 걸어가 손을 뻗어야 합니다.</p></div></details>
 

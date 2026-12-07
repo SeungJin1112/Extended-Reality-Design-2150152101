@@ -173,22 +173,86 @@ namespace Backrooms.EditorTools.World
                     Check(ending != null, $"[{zone}] 엔딩 트리거");
                     if (ending == null) yield break;
                     var ep = ending.transform.position;
-                    Teleport(new Vector3(ep.x, root.transform.position.y, ep.z - 3.2f), Vector3.forward);
+                    Check(!root.GetComponentsInChildren<Transform>(true).Any(t => t.name == "ExitDoor"), $"[{zone}] 마지막 맵: 바깥으로 떨어지는 문 없음");
+                    Teleport(Flat(ep, root), Vector3.left);
                     yield return 0.6f;
                     Shot("EndingApproach", 0f);
-                    Teleport(new Vector3(ep.x, root.transform.position.y, ep.z), Vector3.forward);
-                    yield return Until(() => ending.Started, 3f);
-                    Check(ending.Started, $"[{zone}] 플레이어 진입으로 엔딩 시작");
+                    Check(ending.Waiting && !ending.Started, $"[{zone}] Level 0에 들어서도 바로 끝나지 않음 ({ending.delay:0}s 대기)");
+                    yield return Until(() => ending.Started, ending.delay + 3f);
+                    Check(ending.Started, $"[{zone}] 일정 시간 뒤 엔딩 시작");
                     if (!ending.Started) ending.Begin();
                     yield return 3.2f;
                     Shot("EndingRadio", 0f);
-                    yield return 7f;
+                    yield return 9f;
+                    Shot("EndingResigned", 0f);
+                    var endAudio = root.GetComponent<ZoneAudio>();
+                    Check(endAudio == null || endAudio.master < 0.05f, $"[{zone}] 엔딩 중 배경음 잦아듦");
+                    yield return 10f;
                     Shot("EndingLightsOut", 0f);
-                    yield return Until(() => Camera.main != null && Camera.main.cullingMask == 1 << 5, 12f);
+                    yield return Until(() => Camera.main != null && Camera.main.cullingMask == 1 << 5, 25f);
                     yield return 3f;
                     Shot("EndingTitle", 0f);
                     Check(Camera.main != null && Camera.main.cullingMask == 1 << 5, $"[{zone}] 타이틀 화면");
                     yield break;
+                }
+
+                // 괴물과 마주침: 효과음 + 배경음 전환, 잠시 뒤 원래 배경음으로
+                if (za != null && za.encounterMusic.Length > 0)
+                {
+                    float hold = za.encounterHold;
+                    za.encounterHold = 1.5f;
+                    var normal = za.GetComponents<AudioSource>().Where(s => za.music.Any(m => m.clip == s.clip) && s.isPlaying).ToList();
+                    yield return 4.5f; // 구역 배경음 fadeIn
+                    float before = normal.Sum(s => s.volume);
+                    ZoneAudio.Encounter();
+                    yield return za.encounterIn + 0.3f;
+                    var enc = za.GetComponents<AudioSource>().Where(s => za.encounterMusic.Any(m => m.clip == s.clip)).ToList();
+                    Check(za.InEncounter && enc.Count > 0 && enc.All(s => s.isPlaying && s.volume > 0.05f) && normal.Sum(s => s.volume) < before * 0.3f,
+                        $"[{zone}] 괴물과 마주침 → 효과음 + 배경음 전환 ({string.Join("/", za.encounterMusic.Select(m => m.clip?.name))})");
+                    yield return za.encounterHold + za.encounterOut + 0.6f;
+                    Check(!za.InEncounter && enc.All(s => !s.isPlaying) && normal.Sum(s => s.volume) > before * 0.9f, $"[{zone}] 잠시 뒤 원래 배경음으로");
+                    za.encounterHold = hold;
+                }
+
+                // 지나온 통로 봉인: 연구 거점은 노란 방에 들어서면 흔들리며 구멍이 벽으로, Level 0은 도착 엘리베이터에서 멀어져 등을 돌리면 벽으로.
+                foreach (var seal in root.GetComponentsInChildren<PassageSeal>())
+                {
+                    var wall = seal.show.FirstOrDefault();
+                    if (wall == null) continue;
+                    var at = seal.passage != null ? seal.passage : wall.transform; // 통로 자리 (벽은 벽면 전체라 가운데가 다르다)
+                    var into = at.forward; // 방 쪽
+                    if (seal.shake)
+                    {
+                        Teleport(Flat(at.position + into * 0.6f, root), into);
+                        yield return 0.3f;
+                        Check(!seal.Sealed, $"[{zone}] 구멍 바로 앞에서는 아직 안 막힘");
+                        Teleport(Flat(at.position + into * 2.5f, root), -into);
+                        yield return seal.shakeDuration * seal.swapAt + 0.4f; // 흔들리는 도중(swapAt)에 바뀐다
+                        Check(seal.Sealed && wall.activeInHierarchy, $"[{zone}] 노란 방에 들어서면 흔들리며 구멍이 벽으로");
+                        Shot($"{i}_S_Sealed", 4f);
+                        yield return seal.shakeDuration + 0.3f;
+                        var offset = UnityEngine.Object.FindObjectOfType<Unity.XR.CoreUtils.XROrigin>()?.CameraFloorOffsetObject;
+                        Check(offset == null || new Vector2(offset.transform.localPosition.x, offset.transform.localPosition.z).magnitude < 1e-4f, $"[{zone}] 흔들림 뒤 시점 원위치");
+                        if (seal.afterLines != null && seal.afterLines.Length > 0)
+                        {
+                            yield return seal.afterDelay + 0.8f;
+                            var body = (UnityEngine.UI.Text)typeof(NarrationSubtitles).GetField("bodyText", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(NarrationSubtitles.Instance);
+                            Check(body != null && body.text == seal.afterLines[0].text, $"[{zone}] 막힌 뒤 주인공 혼잣말 ({body?.text})");
+                        }
+                    }
+                    else
+                    {
+                        var hidden = seal.hide.FirstOrDefault();
+                        Teleport(Flat(at.position + into * 5f, root), -into);
+                        yield return 0.5f;
+                        Check(!seal.Sealed && hidden != null && hidden.activeInHierarchy, $"[{zone}] 엘리베이터를 보고 있으면 그대로");
+                        Teleport(Flat(at.position + into * 5f, root), into);
+                        yield return 0.5f;
+                        Check(seal.Sealed && wall.activeInHierarchy && hidden != null && !hidden.activeInHierarchy, $"[{zone}] 등을 돌리면 엘리베이터가 사라지고 벽으로");
+                        Teleport(Flat(at.position + into * 3f, root), -into);
+                        yield return 0.4f;
+                        Shot($"{i}_S_Sealed", 4f);
+                    }
                 }
 
                 var dep = root.GetComponentsInChildren<ElevatorController>().FirstOrDefault(e => e.role == ElevatorController.Role.Departure);

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using Faces = Backrooms.EditorTools.BackroomsMeshFactory.Faces;
 
@@ -39,7 +40,8 @@ namespace Backrooms.EditorTools.World
             BuildSecurityRoom(k, abandoned);
             BuildStorage(k, abandoned);
             BuildBreach(k, wall, lower, abandoned);
-            BuildShell(k, name, level0);
+            BuildShell(k, name, level0, abandoned);
+            if (!abandoned) BuildBreachSeal(k, name, level0);
             BuildCorridorDressing(k, abandoned);
             BuildSigns(k, abandoned);
             if (!abandoned)
@@ -55,7 +57,11 @@ namespace Backrooms.EditorTools.World
             var sto = k.Place("DoorMetal", CorX + CorW, 6.5f, 90f, isStatic: false);
             if (sto != null) sto.name = "StorageDoor";
 
-            k.Marker("EntryPoint", CorX + CorW / 2, 1.3f, 0f);
+            // 시작하자마자 뒤로 걸으면 얇은 입구 문(두께 5cm)을 머리 충돌 보정이 밀어 넘겨 바닥 없는 바깥으로 떨어졌다.
+            // 문 뒤를 두꺼운 벽 충돌체로 막고, 혹시 넘어가도 떨어지지 않게 바깥 바닥 충돌체도 둔다. 시작 지점도 문에서 더 띄운다.
+            k.Collider(new Vector3(CorX + CorW / 2, H / 2, -0.95f), new Vector3(CorW + 0.5f, H, 1.4f));
+            k.Collider(new Vector3(CorX + CorW / 2, -0.1f, -1.5f), new Vector3(CorW + 2f, 0.2f, 3f));
+            k.Marker("EntryPoint", CorX + CorW / 2, 1.8f, 0f);
             k.Marker("PreviewBreach", 21.8f, HoleZ, 90f);
             k.Marker("PreviewSecurity", 10.8f, 12.5f, 250f);
             k.Reserve(CorX, 0f, CorW, 3f);
@@ -223,11 +229,19 @@ namespace Backrooms.EditorTools.World
             k.Quad("TornSheetBack", new Vector3(x0 - 0.12f, 1.25f, z1 - 0.1f), new Vector2(0.7f, 2.0f), new Vector3(0, 254, -3), sheet, tape);
 
             if (abandoned) return;
-            k.Place("FloodLights", 22.6f, HoleZ - 0.8f, 75f, isStatic: true);
+            // FloodLights는 모든 종류를 한 줄로 늘어놓은 세트(폭 4.8m)라, 복도(폭 3m)에 두면 두 쌍은 남쪽 벽 너머에 서서
+            // 머리만 벽을 뚫고 나오고, 벽걸이 조명은 복도 한가운데 허공에 뜬다. 복도 안에 서는 것만 남긴다.
+            var flood = k.Place("FloodLights", 22.6f, HoleZ - 0.8f, 75f, isStatic: true);
+            if (flood != null)
+                foreach (var r in flood.GetComponentsInChildren<Renderer>(true))
+                    if (r.name.Contains("_double_a_") || r.name.Contains("_double_b_") || r.name.Contains("_wall_"))
+                        r.gameObject.SetActive(false);
             k.SpotLight(22.6f, 1.7f, HoleZ - 0.8f, new Vector3(8f, 75f, 0f), new Color(0.92f, 0.96f, 1f), 4f, 7f, 55f);
-            k.Place("IndustrialStorageCart", 21.5f, HoleZ + 1.1f, 0f);
-            k.Place("VintageVideoCamera", 21.5f, HoleZ + 1.0f, 90f, y: 0.92f);
-            k.Place("Clipboard", 21.2f, HoleZ + 1.25f, 140f, y: 0.92f);
+            var cart = k.Place("IndustrialStorageCart", 21.5f, HoleZ + 1.1f, 0f);
+            // 카트 윗선반(1.29m) 위에 올린다. 예전 0.92m는 아래 통 안쪽 허공이었다.
+            float shelf = cart != null ? ZoneKit.Bounds(cart).max.y - k.Root.position.y - 0.09f : 0.92f;
+            k.Place("VintageVideoCamera", 21.5f, HoleZ + 1.0f, 90f, y: shelf);
+            k.Place("Clipboard", 21.2f, HoleZ + 1.25f, 140f, y: shelf);
             k.Place("PlasticCrate02", 23.2f, HoleZ + 1.15f, 15f);
             k.Place("MetalDetector", 19.6f, HoleZ + 1.2f, 80f);
 
@@ -244,7 +258,7 @@ namespace Backrooms.EditorTools.World
                 }
         }
 
-        static void BuildShell(ZoneKit zone, string zoneName, Level0Look look)
+        static void BuildShell(ZoneKit zone, string zoneName, Level0Look look, bool abandoned)
         {
             var shell = new ZoneKit($"{zoneName}Shell", S, zone.Root.position + new Vector3(ShellX, 0, ShellZ), ShellW, ShellD, ShellH, 9) { WallThickness = 0.12f, Thresholds = false };
             shell.Root.SetParent(zone.Architecture, true);
@@ -252,7 +266,8 @@ namespace Backrooms.EditorTools.World
             shell.Room(0, 0, ShellW, ShellD);
             shell.Opening(0f, HoleZ - ShellZ, HoleW + 0.12f, HoleTop + 0.05f);
             shell.Partition(0f, 4f, 5.5f, 4f, (2.8f, 1.1f));
-            shell.Opening(ShellW, 10.5f, 1.08f);
+            // 마지막 구역(빈 연구 거점)에는 다음 맵이 없어, 이 문으로 나가면 바닥 없는 바깥으로 떨어졌다. 문 자리를 그냥 벽으로 둔다.
+            if (!abandoned) shell.Opening(ShellW, 10.5f, 1.08f);
             shell.Build(new ZoneKit.Surfaces { Floor = look.Carpet, Wall = look.Wallpaper, Ceiling = look.Ceiling, Baseboard = look.Baseboard, BaseboardHeight = 0.09f });
 
             var troffers = shell.Child("Troffers", shell.Details);
@@ -271,10 +286,87 @@ namespace Backrooms.EditorTools.World
                 shell.Quad("Stain", new Vector3(x, i % 3 == 0 ? ShellH - 0.008f : 0.006f, z), new Vector2(s, s), new Vector3(i % 3 == 0 ? -90 : 90, i * 47f, 0), look.Stain);
             }
             shell.Place("PlasticBottleGallon", 4f, 9f, 30f);
-            var exit = shell.Place("DoorOffice", ShellW + 0.06f, 10.5f, 90f, isStatic: false);
-            if (exit != null) exit.name = "ExitDoor";
-            zone.Marker("ExitPoint", ShellX + ShellW - 1.2f, ShellZ + 10.5f, 90f);
+            if (!abandoned)
+            {
+                var exit = shell.Place("DoorOffice", ShellW + 0.06f, 10.5f, 90f, isStatic: false);
+                if (exit != null) exit.name = "ExitDoor";
+                zone.Marker("ExitPoint", ShellX + ShellW - 1.2f, ShellZ + 10.5f, 90f);
+            }
             shell.LightProbes(2.5f, 0.5f, 1.7f);
+        }
+
+        // 무너진 벽 구멍으로 노란 방(레벨 0)에 들어서면 화면이 흔들리고, 지나온 구멍이 벽지 벽으로 막힌다.
+        static void BuildBreachSeal(ZoneKit k, string zoneName, Level0Look look)
+        {
+            const float shellWall = 0.12f; // BuildShell의 WallThickness
+            float x0 = SideEnd, x1 = ShellX;                 // 복도 벽 안쪽 면 ~ 노란 방 안쪽 면
+            float zLo = HoleZ - (HoleW + 0.12f) / 2, zHi = HoleZ + (HoleW + 0.12f) / 2, height = HoleTop + 0.05f;
+            // 구멍만 막으면 옆 벽과 밝기 결이 달라 네모난 자국이 보인다. 노란 방 쪽 벽 한 면을 모서리부터 모서리까지,
+            // 천장까지 덮고 방 쪽 벽면보다 1cm 앞에 세운다 (경계가 모서리에 숨는다).
+            const float proud = 0.01f;
+            Physics.SyncTransforms();
+            var from = k.Root.TransformPoint(new Vector3(x1 + 0.15f, 1.3f, HoleZ));
+            if (FacingWall(k, from, -k.Root.forward, out var dLo)) zLo = Mathf.Min(zLo, HoleZ - dLo);
+            if (FacingWall(k, from, k.Root.forward, out var dHi)) zHi = Mathf.Max(zHi, HoleZ + dHi);
+            if (FacingWall(k, from, k.Root.up, out var dUp)) height = Mathf.Max(height, 1.3f + dUp);
+            var seal = new GameObject("BreachSeal").transform;
+            seal.SetParent(k.Root, false);
+            var wall = ZoneKit.SealWall("BreachSealWall", $"{S}/Meshes/Generated", seal,
+                k.Root.TransformPoint(new Vector3((x0 + 0.005f + x1 + proud) / 2, 0f, (zLo + zHi) / 2)), k.Root.rotation * Quaternion.Euler(0, 90, 0),
+                new Vector3(zHi - zLo, height, x1 + proud - x0 - 0.005f), look.Wallpaper, look.Baseboard, 0.09f);
+            Debug.Log($"[Backrooms] {zoneName}: 구멍 막는 벽 z {zLo:0.00}~{zHi:0.00}, 높이 {height:0.00}");
+            var ps = seal.gameObject.AddComponent<PassageSeal>();
+            ps.show = new[] { wall };
+            // 철근 끝이 새 벽 밖으로 3cm 삐져나오므로 같이 숨긴다.
+            var debris = k.Details.Find("Debris");
+            ps.hide = debris == null ? new GameObject[0] : debris.Cast<Transform>().Where(t => t.name == "Rebar").Select(t => t.gameObject).ToArray();
+            ps.passage = ZoneKit.PassageMarker(seal, k.Root.TransformPoint(new Vector3((x0 + x1) / 2, 0f, HoleZ)), k.Root.rotation * Quaternion.Euler(0, 90, 0)); // 넓힌 벽 가운데가 아니라 구멍 자리
+            ps.useArea = true;
+            // 노란 방 안쪽 (구멍에서 1.3m 이상 들어온 곳)
+            float ax0 = ShellX + shellWall, ax1 = ShellX + ShellW;
+            ps.areaCenter = new Vector3((ax0 + ax1) / 2, 1.5f, ShellZ + ShellD / 2);
+            ps.areaSize = new Vector3(ax1 - ax0, 3f, ShellD);
+            ps.minDistance = 1.3f;
+            ps.shake = true;
+            ps.shakeDuration = 2.6f;
+            ps.shakeAmplitude = 0.09f;
+            // 여기서부터는 안내 없이 주인공 혼잣말만 나온다 (무엇을 해야 하는지는 말하지 않는다)
+            ps.afterDelay = 0.6f;
+            ps.afterLines = BreachAfterLines();
+        }
+
+        // 균열이 벽으로 바뀐 뒤 주인공 혼잣말. (무엇을 해야 하는지는 말하지 않는다)
+        public static NarrationSubtitles.Line[] BreachAfterLines() => new[]
+        {
+            new NarrationSubtitles.Line { speaker = "나", text = "뭐야…?!", duration = 2.2f },
+            new NarrationSubtitles.Line { speaker = "나", text = "방금 지나온 균열이… 없어.", duration = 3f },
+            new NarrationSubtitles.Line { speaker = "나", text = "돌아갈 길이… 사라졌어…", duration = 3.5f },
+        };
+
+        // 다시 굽지 않고 열려 있는 Zone00 씬의 혼잣말만 바꿔 저장한다. (EditorJobBridge)
+        static void RefreshBreachLines()
+        {
+            foreach (var seal in Object.FindObjectsOfType<PassageSeal>(true).Where(s => s.name == "BreachSeal"))
+            {
+                seal.afterLines = BreachAfterLines();
+                UnityEditor.EditorUtility.SetDirty(seal);
+                UnityEditor.SceneManagement.EditorSceneManager.SaveScene(seal.gameObject.scene);
+                Debug.Log("[Backrooms] 균열 혼잣말 갱신: " + string.Join(" / ", seal.afterLines.Select(l => l.text)));
+            }
+        }
+
+        // from에서 dir로 쏴서 정면으로 마주 보는 면(벽 · 천장)까지 거리. 잔해 · 소품처럼 비스듬하거나 작은 것은 지나친다.
+        static bool FacingWall(ZoneKit k, Vector3 from, Vector3 dir, out float dist)
+        {
+            dist = 0f;
+            foreach (var h in Physics.RaycastAll(from, dir, 15f, ~0, QueryTriggerInteraction.Ignore).OrderBy(h => h.distance))
+            {
+                if (!h.collider.transform.IsChildOf(k.Root) || h.collider.transform.IsChildOf(k.Details)) continue;
+                if (Vector3.Dot(h.normal, -dir) < 0.9f) continue;
+                dist = h.distance;
+                return true;
+            }
+            return false;
         }
 
         static void BuildCorridorDressing(ZoneKit k, bool abandoned)

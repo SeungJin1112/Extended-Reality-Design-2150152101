@@ -106,6 +106,32 @@ namespace Backrooms.EditorTools.World
             BakeZone(ZoneScenePath("Zone03PoolRooms"));
             OpenWorld();
         }
+        // Quest 테스트 버그 수정분: 연구 거점 · 수영장만 다시 만들고 굽는다.
+        public static void RebuildBaseAndPoolAndBake()
+        {
+            BuildOnly(false, "Zone00ResearchBase", "Zone03PoolRooms");
+            foreach (var z in new[] { "Zone00ResearchBase", "Zone03PoolRooms" }) BakeZone(ZoneScenePath(z));
+            OpenWorld();
+        }
+        public static void RebuildEmptyBaseAndBake()
+        {
+            BuildOnly(false, "Zone04ResearchBaseEmpty");
+            BakeZone(ZoneScenePath("Zone04ResearchBaseEmpty"));
+            OpenWorld();
+        }
+        // 통로를 막는 벽이 있는 두 구역 (연구 기지 구멍, Level 0 도착 엘리베이터)
+        public static void RebuildSealZonesAndBake()
+        {
+            BuildOnly(false, "Zone00ResearchBase", "Zone01Level0");
+            foreach (var z in new[] { "Zone00ResearchBase", "Zone01Level0" }) BakeZone(ZoneScenePath(z));
+            OpenWorld();
+        }
+        public static void RebuildBaseAndBake()
+        {
+            BuildOnly(false, "Zone00ResearchBase");
+            BakeZone(ZoneScenePath("Zone00ResearchBase"));
+            OpenWorld();
+        }
         public static void BakeParkAndPool()
         {
             foreach (var z in new[] { "Zone02AmusementPark", "Zone03PoolRooms" }) BakeZone(ZoneScenePath(z));
@@ -217,7 +243,18 @@ namespace Backrooms.EditorTools.World
         {
             var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
             Lightmapping.lightingSettings = AssetDatabase.LoadAssetAtPath<LightingSettings>(LightingPath);
+            // 막는 벽(PassageSeal.show)은 꺼져 있지만, 막혔을 때 옆 벽과 같은 빛이 나도록 제자리에서 함께 굽는다.
+            // 사라질 물건(PassageSeal.hide, 예: 엘리베이터)이 라이트맵을 안 쓰면 구울 때 치운다. 그래야 그 물건의 그림자가
+            // 주변 벽에 구워지지 않아, 막힌 뒤 벽과 옆 벽이 같은 빛으로 이어진다. (열린 동안엔 그 물건 그림자만 빠진다)
+            var all = UnityEngine.Object.FindObjectsOfType<Backrooms.PassageSeal>(true);
+            var seals = all.SelectMany(s => s.show).Where(g => g != null && !g.activeSelf).ToList();
+            var gone = all.SelectMany(s => s.hide).Where(g => g != null && g.activeSelf && !g.GetComponentsInChildren<MeshRenderer>(true).Any(r =>
+                r.receiveGI == ReceiveGI.Lightmaps && GameObjectUtility.GetStaticEditorFlags(r.gameObject).HasFlag(StaticEditorFlags.ContributeGI))).ToList();
+            foreach (var g in seals) g.SetActive(true);
+            foreach (var g in gone) g.SetActive(false);
             Lightmapping.Bake();
+            foreach (var g in seals) g.SetActive(false);
+            foreach (var g in gone) g.SetActive(true);
             EditorSceneManager.SaveScene(scene);
             Debug.Log($"[Backrooms] Baked {Path.GetFileNameWithoutExtension(path)}");
             EditorUtility.UnloadUnusedAssetsImmediate();

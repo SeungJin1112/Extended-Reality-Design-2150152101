@@ -59,7 +59,8 @@ namespace Backrooms.EditorTools.World
                 }
             }
             else PlaceEnding(root, group);
-            if (index > 0) PlaceMannequins(root, group, departure, arrival, zoneName);
+            // 괴물은 중간 구역에만. 첫 구역(튜토리얼)과 마지막 구역(엔딩 · 주인공 독백)에는 없다.
+            if (index > 0 && index < Order.Length - 1) PlaceMannequins(root, group, departure, arrival, zoneName);
             Debug.Log($"[Backrooms] {zoneName}: 구역 이벤트 배치 완료");
         }
 
@@ -145,7 +146,12 @@ namespace Backrooms.EditorTools.World
             float hr = Hit(mid, right, 1.5f, root, out var hR) ? hR.distance : 1.5f;
             if (hl + hr < InteractionPropGenerator.DoorOpening - 0.05f)
                 Debug.LogWarning($"[Backrooms] {zoneName}: {doorName} 벽 구멍 폭 {hl + hr:0.00}m < 엘리베이터 문 {InteractionPropGenerator.DoorOpening:0.00}m");
+            if (role == ElevatorController.Role.Arrival && zoneName == "Zone01Level0")
+                PlaceArrivalSeal(group, go, basePos, outward, right, inner, outer, hl, hr, root);
             var reader = go.GetComponentInChildren<CardReader>(true);
+            // 카드 없이 (또는 다른 구역 카드로) 대면 주인공이 혼잣말을 한다. (처음 한 번)
+            reader.hintSpeaker = ReaderHintSpeaker;
+            reader.hint = ReaderHint;
             if (role == ElevatorController.Role.Arrival)
             {
                 // 도착 엘리베이터: 리더기 대신 호출 버튼 판만 남긴다.
@@ -161,6 +167,55 @@ namespace Backrooms.EditorTools.World
 
             CheckCabinClearance(go, ctrl, root, zoneName);
             return ctrl;
+        }
+
+        // Level 0 도착 엘리베이터: 플레이어가 내려서 멀어지고 그쪽을 안 보고 있을 때, 엘리베이터가 사라지고 벽지 벽이 된다. (흔들림 없음)
+        static void PlaceArrivalSeal(Transform group, GameObject elevator, Vector3 basePos, Vector3 outward, Vector3 right, float inner, float outer, float hl, float hr, Transform root)
+        {
+            Material Mat(string n) => AssetDatabase.FindAssets($"{n} t:Material").Select(AssetDatabase.GUIDToAssetPath).Where(p => System.IO.Path.GetFileNameWithoutExtension(p) == n).Select(AssetDatabase.LoadAssetAtPath<Material>).FirstOrDefault();
+            var wallpaper = Mat("Level0WallpaperMaterial");
+            var baseboard = Mat("Level0BaseboardMaterial");
+            var holeCenter = basePos + outward * ((inner + outer) / 2f) + right * ((hr - hl) / 2f); // 넓힌 벽 가운데가 아니라 원래 엘리베이터 문 자리
+            // 엘리베이터 문틀이 가리던 벽(문 위 상인방 등)은 문틀 그늘로 어둡게 구워져 있어서, 엘리베이터가 사라지면 어두운 띠로 드러난다.
+            // 그래서 벽은 구멍만이 아니라 문틀이 덮던 넓이 전체를 천장까지 덮고, 방 쪽 벽면보다 1cm 앞에 선다.
+            float lo = -hl, hi = hr;
+            foreach (var r in elevator.GetComponentsInChildren<Renderer>(true))
+            {
+                if (Vector3.Dot(r.bounds.center - basePos, outward) > inner + 0.1f) continue; // 벽 너머 칸 안쪽은 제외
+                var b = r.bounds;
+                for (int c = 0; c < 8; c++)
+                {
+                    var p = new Vector3((c & 1) == 0 ? b.min.x : b.max.x, b.min.y, (c & 4) == 0 ? b.min.z : b.max.z);
+                    float s = Vector3.Dot(p - basePos, right);
+                    lo = Mathf.Min(lo, s); hi = Mathf.Max(hi, s);
+                }
+            }
+            lo -= 0.02f; hi += 0.02f;
+            // 그래도 옆 벽과 밝기 결이 달라 네모난 자국이 보이므로, 가까운 방 모서리까지 벽 한 면 전체를 덮는다 (경계가 모서리에 숨는다).
+            var probe = basePos + outward * (inner - 0.15f) + Vector3.up * 1.3f;
+            if (Hit(probe, -right, 6f, root, out var leftHit)) lo = Mathf.Min(lo, Vector3.Dot(leftHit.point - basePos, right));
+            if (Hit(probe, right, 6f, root, out var rightHit)) hi = Mathf.Max(hi, Vector3.Dot(rightHit.point - basePos, right));
+            const float proud = 0.01f;
+            float depth = Mathf.Max(0.05f, outer - inner + proud);
+            var center = basePos + outward * ((inner - proud + outer) / 2f) + right * ((lo + hi) / 2f);
+            var roomSide = basePos + outward * (inner - 0.5f) + right * ((lo + hi) / 2f);
+            float height = Hit(roomSide + Vector3.up * 0.5f, Vector3.up, 5f, root, out var top) ? top.point.y - basePos.y : 2.75f;
+            hl = -lo; hr = hi;
+            var seal = new GameObject("ArrivalSeal").transform;
+            seal.SetParent(group, false);
+            // 방 쪽(-outward)이 벽의 +z 면이 되게 돌린다.
+            var wall = ZoneKit.SealWall("Level0ArrivalSealWall", "Assets/Structure/Level0/Meshes/Generated", seal, center, Quaternion.LookRotation(-outward),
+                new Vector3(hl + hr, height, depth), wallpaper, baseboard, 0.09f);
+            var ps = seal.gameObject.AddComponent<PassageSeal>();
+            ps.hide = new[] { elevator };
+            ps.show = new[] { wall };
+            ps.passage = ZoneKit.PassageMarker(seal, holeCenter, Quaternion.LookRotation(-outward));
+            ps.useArea = false;
+            ps.armDistance = 3f;
+            ps.minDistance = 4f;
+            ps.lookAway = true;
+            ps.shake = false;
+            Debug.Log($"[Backrooms] Zone01Level0: 도착 엘리베이터 봉인 벽 {hl + hr:0.00} x {height:0.00} x {depth:0.00}m");
         }
 
         // EntryPoint/ExitPoint 마커가 바닥에서 얼마나 떠 있는지 (Zone00 EntryPoint는 1.3m 높이)
@@ -517,24 +572,84 @@ namespace Backrooms.EditorTools.World
 
         static void PlaceEnding(Transform root, Transform group)
         {
+            // 다시 돌아온 Level 0(균열 너머 노란 방)에 들어선 뒤 한참 지나면, 포기하고 받아들이며 어둠 속으로 끝난다.
             var go = new GameObject("EndingTrigger");
             go.transform.SetParent(group, false);
-            go.transform.localPosition = new Vector3(19f, 1.4f, 27.5f);
             var box = go.AddComponent<BoxCollider>();
             box.isTrigger = true;
-            box.size = new Vector3(4f, 2.8f, 3f);
+            var shell = root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "BackroomsShell");
+            if (shell != null)
+            {
+                var rs = shell.GetComponentsInChildren<Renderer>(true);
+                var sb = rs[0].bounds;
+                foreach (var r in rs) sb.Encapsulate(r.bounds);
+                go.transform.position = new Vector3(sb.center.x, root.position.y + 1.4f, sb.center.z);
+                box.size = new Vector3(sb.size.x - 0.6f, 2.8f, sb.size.z - 0.6f);
+            }
+            else
+            {
+                go.transform.localPosition = new Vector3(19f, 1.4f, 27.5f);
+                box.size = new Vector3(4f, 2.8f, 3f);
+            }
             var ending = go.AddComponent<EndingSequence>();
             ending.radioStatic = InteractionPropGenerator.Clip("SfxRadioStatic");
             ending.heartbeat = InteractionPropGenerator.Clip("HeartbeatLoop");
             ending.lightPop = InteractionPropGenerator.Clip("SfxFluorescentPop");
+            ending.delay = 25f;
+            ending.radioLine = "…거점, 응답하라. 거기 누구 남아 있나? …응답하라.";
+            ending.resignedLines = new[]
+            {
+                new NarrationSubtitles.Line { speaker = "나", text = "……", duration = 2.5f },
+                new NarrationSubtitles.Line { speaker = "나", text = "다들 어디로 간 거지… 여기가 아니라고…?", duration = 4f },
+                new NarrationSubtitles.Line { speaker = "나", text = "이제 어디로 가야 하지? 간다고… 과연 끝이 있을까…?", duration = 5f },
+            };
+            // 불이 꺼지고 화면이 어두워지는 동안
+            ending.fadeRadioLine = "응답 바람… 응답 바람…";
+            // 먼 기지 복도 등부터 꺼지고, 플레이어가 있는 노란 방 등이 마지막에 꺼진다.
             var p = go.transform.position;
             ending.lightsOut = root.GetComponentsInChildren<Renderer>(true)
-                .Where(r => r.name == "Tube" || r.name == "Panel")
+                .Where(r => r.name == "Tube" || r.name == "Panel" || r.name == "Troffer")
                 .OrderByDescending(r => (r.bounds.center - p).sqrMagnitude)
                 .ToArray();
         }
 
         // ---------------- 기존 씬에 적용 ----------------
+
+        const string ReaderHintSpeaker = "나";
+        const string ReaderHint = "안 열려… 어딘가 이걸 열 수 있는 카드키가 있을 거야.";
+
+        // 다시 굽지 않고 모든 구역 리더기 혼잣말만 바꿔 저장한다. (EditorJobBridge)
+        static void RefreshReaderHints()
+        {
+            BackroomsWorldBuilder.OpenWorld();
+            foreach (var name in Order)
+            {
+                var scene = UnityEngine.SceneManagement.SceneManager.GetSceneByPath(BackroomsWorldBuilder.ZoneScenePath(name));
+                if (!scene.IsValid()) continue;
+                int n = 0;
+                foreach (var root in scene.GetRootGameObjects())
+                    foreach (var r in root.GetComponentsInChildren<CardReader>(true)) { r.hintSpeaker = ReaderHintSpeaker; r.hint = ReaderHint; EditorUtility.SetDirty(r); n++; }
+                UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+                UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+                Debug.Log($"[Backrooms] {name}: 리더기 혼잣말 {n}개 갱신");
+            }
+        }
+
+        // 마지막 구역만 이벤트 · 사운드를 다시 놓는다. (Zone00 · Zone01의 막는 벽은 구운 상태라 건드리지 않는다)
+        static void ApplyToLastZone()
+        {
+            if (EditorApplication.isPlaying) return;
+            BackroomsWorldBuilder.OpenWorld();
+            var name = Order[Order.Length - 1];
+            var scene = UnityEngine.SceneManagement.SceneManager.GetSceneByPath(BackroomsWorldBuilder.ZoneScenePath(name));
+            var root = scene.IsValid() ? scene.GetRootGameObjects().FirstOrDefault(g => g.name == name) : null;
+            if (root == null) return;
+            Place(root.transform, name);
+            ZoneAudioPlacement.Place(root.transform, name);
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+            Debug.Log($"[Backrooms] {name}: 괴물 {root.GetComponentsInChildren<MannequinPresence>(true).Length}개");
+        }
 
         [MenuItem("Backrooms/8. Apply Zone Events + Audio", priority = 25)]
         public static void ApplyToScenes()

@@ -50,7 +50,11 @@ namespace Backrooms
         void OnTriggerEnter(Collider other)
         {
             if (Granted) return;
-            if (other.GetComponentInParent<Keycard>() != null) Grant();
+            var card = other.GetComponentInParent<Keycard>();
+            if (card == null) return;
+            // 다른 구역에서 들고 온 카드는 안 받는다 (그 구역 캐비닛에서 찾은 카드만)
+            if (card.HomeZone != transform.root.name) { PressWithoutCard(); return; }
+            Grant();
         }
 
         // 데스크톱: 빈손(또는 카드가 영역에 안 닿은 채)으로 리더기를 건드렸을 때

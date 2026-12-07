@@ -506,6 +506,102 @@ namespace Backrooms.EditorTools.World
             c.size = size;
         }
 
+        // 여러 개가 한 줄로 놓인 세트 모델(화분 묶음 등)은 통째 상자 충돌체 하나라 사이로 지나갈 수 없다.
+        // 그 상자를 끄고 렌더러마다 바닥 면적을 줄인 작은 상자를 둔다.
+        public void SplitColliders(GameObject go, float footprint = 0.6f)
+        {
+            if (go == null) return;
+            foreach (var c in go.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+            {
+                var b = r.bounds;
+                if (b.size.sqrMagnitude < 1e-4f) continue;
+                var size = new Vector3(Mathf.Max(0.15f, b.size.x * footprint), Mathf.Max(0.3f, b.size.y), Mathf.Max(0.15f, b.size.z * footprint));
+                var center = Root.InverseTransformPoint(b.center);
+                center.y = Mathf.Max(center.y, size.y / 2);
+                Collider(center, size);
+            }
+        }
+
+        // 벽걸이 소품을 x 방향 벽면에 딱 붙인다. west면 경계 왼쪽 끝을, 아니면 오른쪽 끝을 face(로컬 x)에 맞춘다.
+        public void FlushToWallX(GameObject go, float face, bool west)
+        {
+            if (go == null) return;
+            var b = Bounds(go);
+            float edge = west ? Root.InverseTransformPoint(b.min).x : Root.InverseTransformPoint(b.max).x;
+            go.transform.position += Root.right * (face - edge);
+        }
+
+        // 통로를 막는 벽(PassageSeal이 켠다). 바닥 가운데 기준, 로컬 +z 면이 방 쪽이고 거기에 걸레받이를 붙인다.
+        // 나중에 나타나므로 라이트맵에 굽지 않고(꺼 둔 채 저장) 라이트 프로브로 밝힌다.
+        public static GameObject SealWall(string name, string meshFolder, Transform parent, Vector3 floorCenter, Quaternion rotation, Vector3 size, Material wall, Material baseboard, float baseboardHeight)
+        {
+            QuestProjectSetup.EnsureFolder(meshFolder);
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, true);
+            go.transform.SetPositionAndRotation(floorCenter, rotation);
+            var body = new BackroomsMeshFactory().AddBox(new Vector3(0, size.y / 2, 0), size, BackroomsMeshFactory.Faces.All & ~BackroomsMeshFactory.Faces.NegY);
+            go.AddComponent<MeshFilter>().sharedMesh = body.SaveAsset($"{name}Mesh", meshFolder);
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = SealMaterial(name, meshFolder, wall);
+            BakeInPlace(r);
+            var col = go.AddComponent<BoxCollider>();
+            col.center = new Vector3(0, size.y / 2, 0);
+            col.size = size;
+            if (baseboard != null && baseboardHeight > 0f)
+            {
+                var bbSize = new Vector3(size.x, baseboardHeight, 0.016f);
+                var bb = new BackroomsMeshFactory().AddBox(new Vector3(0, baseboardHeight / 2, size.z / 2 + 0.008f), bbSize, BackroomsMeshFactory.Faces.All & ~BackroomsMeshFactory.Faces.NegY);
+                var child = new GameObject("Baseboard");
+                child.transform.SetParent(go.transform, false);
+                child.AddComponent<MeshFilter>().sharedMesh = bb.SaveAsset($"{name}BaseboardMesh", meshFolder);
+                var br = child.AddComponent<MeshRenderer>();
+                br.sharedMaterial = baseboard;
+                BakeInPlace(br);
+            }
+            // 평소엔 꺼 둔다 (동선 · 괴물 자리 계산에서 통로가 열려 있어야 한다). 구울 때만 잠깐 켠다 (BackroomsWorldBuilder.BakeZone).
+            go.SetActive(false);
+            return go;
+        }
+
+        // 막히는 통로(구멍 · 엘리베이터 문) 자리 표시. forward = 방 쪽. PassageSeal 거리 · 시선 판정의 기준이 된다.
+        public static Transform PassageMarker(Transform parent, Vector3 floorCenter, Quaternion rotation)
+        {
+            var t = new GameObject("Passage").transform;
+            t.SetParent(parent, true);
+            t.SetPositionAndRotation(floorCenter, rotation);
+            return t;
+        }
+
+        // 막는 벽은 제자리에서 옆 벽과 똑같이 라이트맵으로 굽는다.
+        // 그림자는 만들지 않아서, 열려 있는 동안의 통로 · 주변 조명은 벽이 없을 때와 같다.
+        static void BakeInPlace(MeshRenderer r)
+        {
+            GameObjectUtility.SetStaticEditorFlags(r.gameObject, StaticEditorFlags.ContributeGI);
+            r.receiveGI = ReceiveGI.Lightmaps;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        // 막는 벽 전용 재질: 구워도 옆 벽과 평균 밝기가 조금 다를 수 있어 벽마다 색 배율을 맞춰 둔다 (QaChecks.CalibrateSeals).
+        // 이미 있으면 맞춰 둔 색을 그대로 쓰고 텍스처 등만 원본을 따른다.
+        public static Material SealMaterial(string name, string folder, Material source)
+        {
+            if (source == null) return null;
+            var path = $"{folder}/{name}Material.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(source) { name = $"{name}Material" };
+                AssetDatabase.CreateAsset(mat, path);
+                return mat;
+            }
+            var keep = mat.GetColor("_BaseColor");
+            mat.CopyPropertiesFromMaterial(source);
+            mat.SetColor("_BaseColor", keep);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
         public static void MakeStatic(GameObject go)
         {
             foreach (var t in go.GetComponentsInChildren<Transform>(true))

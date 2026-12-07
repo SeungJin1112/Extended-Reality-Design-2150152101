@@ -17,20 +17,38 @@ namespace Backrooms
         public Renderer[] lightsOut = new Renderer[0];
         public string radioSpeaker = "관측팀 (무전)";
         [TextArea(1, 2)] public string radioLine = "…거점, 응답하라. 거기 누구 남아 있나?";
+        [Tooltip("불이 꺼지고 화면이 어두워지는 동안 다시 들려오는 무전 (비우면 없음)")]
+        [TextArea(1, 2)] public string fadeRadioLine = "";
         public string title = "THE BACKROOMS";
         [TextArea(1, 2)] public string caption = "당신은 아직, 그 안에 있습니다.";
         public float titleSeconds = 9f;
         public bool restart = true;
 
+        [Header("해탈")]
+        [Tooltip("다시 돌아온 Level 0(트리거 안)에 들어온 뒤 이만큼 지나면 엔딩이 시작된다. 0이면 들어오자마자")]
+        public float delay = 25f;
+        [Tooltip("무전 뒤 플레이어가 포기하고 받아들이는 독백")]
+        public NarrationSubtitles.Line[] resignedLines = new NarrationSubtitles.Line[0];
+        [Tooltip("엔딩이 시작되면 구역 배경음을 이 시간에 걸쳐 줄인다")]
+        public float musicFade = 6f;
+
         public bool Started { get; private set; }
         public bool Finished { get; private set; }
+        public bool Waiting => enteredAt >= 0f && !Started;
+        float enteredAt = -1f;
 
         void Awake() => GetComponent<BoxCollider>().isTrigger = true;
 
         void OnTriggerEnter(Collider other)
         {
-            if (Started || other.GetComponentInParent<XROrigin>() == null) return;
-            Begin();
+            if (Started || enteredAt >= 0f || other.GetComponentInParent<XROrigin>() == null) return;
+            enteredAt = Time.time;
+            if (delay <= 0f) Begin();
+        }
+
+        void Update()
+        {
+            if (!Started && enteredAt >= 0f && Time.time - enteredAt >= delay) Begin();
         }
 
         public void Begin()
@@ -50,31 +68,64 @@ namespace Backrooms
             audio.spatialBlend = 0f;
             audio.playOnAwake = false;
 
+            // 엔딩 중에는 괴물이 더 나타나지 않는다.
+            var zoneRoot = transform.root;
+            foreach (var m in zoneRoot.GetComponentsInChildren<MannequinPresence>()) m.enabled = false;
+
+            // 구역 배경음이 서서히 잦아든다.
+            var zoneAudio = GetComponentInParent<ZoneAudio>();
+            if (zoneAudio != null) StartCoroutineOnHost(FadeZoneAudio(zoneAudio, musicFade));
+
             if (radioStatic != null) audio.PlayOneShot(radioStatic, 0.7f);
             yield return new WaitForSeconds(1.2f);
             NarrationSubtitles.Play(new[] { new NarrationSubtitles.Line { speaker = radioSpeaker, text = radioLine, duration = 4.5f } });
-            yield return new WaitForSeconds(3.5f);
+            yield return new WaitForSeconds(5f);
 
+            // 심장은 처음엔 빠르게 뛰다가, 포기하고 받아들이면서 점점 잦아든다.
             AudioSource beat = null;
             if (heartbeat != null)
             {
                 beat = new GameObject("Heartbeat").AddComponent<AudioSource>();
                 DontDestroyOnLoad(beat.gameObject);
-                beat.clip = heartbeat; beat.loop = true; beat.spatialBlend = 0f; beat.volume = 0f; beat.Play();
+                beat.clip = heartbeat; beat.loop = true; beat.spatialBlend = 0f; beat.volume = 0.55f; beat.Play();
             }
 
-            // 먼 쪽 형광등부터 하나씩 꺼진다.
+            // 해탈: 독백이 흐르는 동안 심장 박동이 느려지고 작아진다.
+            if (resignedLines != null && resignedLines.Length > 0)
+            {
+                bool spoken = false;
+                NarrationSubtitles.Play(resignedLines, () => spoken = true);
+                float total = 0f;
+                foreach (var l in resignedLines) total += l.duration > 0f ? l.duration : 4f;
+                for (float t = 0f; !spoken && t < total + 6f; t += Time.deltaTime)
+                {
+                    float k = Mathf.Clamp01(t / Mathf.Max(1f, total));
+                    if (beat != null) { beat.pitch = Mathf.Lerp(1f, 0.72f, k); beat.volume = Mathf.Lerp(0.55f, 0.3f, k); }
+                    yield return null;
+                }
+                yield return new WaitForSeconds(0.8f);
+            }
+
+            // 불이 꺼지고 어두워지는 동안 무전이 다시 들려온다. (대답은 없다)
+            if (!string.IsNullOrEmpty(fadeRadioLine))
+            {
+                if (radioStatic != null) audio.PlayOneShot(radioStatic, 0.5f);
+                NarrationSubtitles.Play(new[] { new NarrationSubtitles.Line { speaker = radioSpeaker, text = fadeRadioLine, duration = 7f } });
+            }
+
+            // 먼 쪽 형광등부터 천천히 하나씩 꺼진다.
             foreach (var r in lightsOut)
             {
                 if (r == null) continue;
                 r.enabled = false;
-                if (lightPop != null) AudioSource.PlayClipAtPoint(lightPop, r.transform.position, 0.6f);
-                if (beat != null) beat.volume = Mathf.Min(0.9f, beat.volume + 0.12f);
-                yield return new WaitForSeconds(0.9f);
+                if (lightPop != null) AudioSource.PlayClipAtPoint(lightPop, r.transform.position, 0.45f);
+                if (beat != null) beat.volume = Mathf.Max(0.18f, beat.volume - 0.02f);
+                yield return new WaitForSeconds(Mathf.Min(0.7f, 10f / Mathf.Max(1, lightsOut.Length)));
             }
 
+            // 천천히 어두워진다.
             var fader = ScreenFader.Instance;
-            if (fader != null) yield return fader.FadeOut(2.5f);
+            if (fader != null) yield return fader.FadeOut(5f);
 
             // 암전 상태에서 세계를 그리지 않게 하고(카메라는 UI 레이어만), 어둠 속에 타이틀만 띄운다.
             if (cam != null)
@@ -101,6 +152,23 @@ namespace Backrooms
 
             NarrationSequence.ResetPlayed();
             SceneManager.LoadScene(0);
+        }
+
+        void StartCoroutineOnHost(IEnumerator routine)
+        {
+            var host = ScreenFader.Instance != null ? (MonoBehaviour)ScreenFader.Instance : this;
+            host.StartCoroutine(routine);
+        }
+
+        static IEnumerator FadeZoneAudio(ZoneAudio za, float seconds)
+        {
+            float from = za.master;
+            for (float t = 0f; t < seconds && za != null; t += Time.deltaTime)
+            {
+                za.master = Mathf.Lerp(from, 0f, t / seconds);
+                yield return null;
+            }
+            if (za != null) za.master = 0f;
         }
 
         CanvasGroup BuildTitleCard(Camera cam)

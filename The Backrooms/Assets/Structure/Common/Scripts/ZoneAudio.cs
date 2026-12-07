@@ -18,6 +18,8 @@ namespace Backrooms
 
         public Layer[] music = new Layer[0];
         public float fadeIn = 4f;
+        [Tooltip("배경음 전체 볼륨 (엔딩에서 서서히 0으로)")]
+        [Range(0f, 1f)] public float master = 1f;
 
         [Header("Distant one-shots")]
         public AudioClip[] distantClips = new AudioClip[0];
@@ -29,12 +31,67 @@ namespace Backrooms
         public AudioClip footsteps;
         [Range(0f, 1f)] public float footstepVolume = 0.45f;
 
+        [Header("Monster encounter")]
+        [Tooltip("괴물과 마주치면 평소 배경음 대신 깔리는 음악 (심장 박동 등)")]
+        public Layer[] encounterMusic = new Layer[0];
+        public AudioClip encounterSting;
+        [Range(0f, 1f)] public float encounterStingVolume = 0.8f;
+        [Tooltip("마지막으로 마주친 뒤 이만큼 지나면 원래 배경음으로 돌아간다")]
+        public float encounterHold = 10f;
+        [Tooltip("마주치는 순간 바뀌는 시간 / 원래로 돌아가는 시간")]
+        public float encounterIn = 0.6f, encounterOut = 4f;
+        [Range(0f, 1f)] public float duckDuringEncounter = 0.15f;
+
         AudioSource[] layers = new AudioSource[0];
-        AudioSource oneShot;
+        AudioSource[] encounterLayers = new AudioSource[0];
+        AudioSource oneShot, sting2D;
         float started, nextDistant;
+        float encounterLevel, encounterUntil = -100f;
+
+        static readonly System.Collections.Generic.List<ZoneAudio> live = new System.Collections.Generic.List<ZoneAudio>();
+        public bool InEncounter => Time.time < encounterUntil;
+
+        // 괴물과 눈이 마주친 순간 (MannequinPresence가 부른다): 효과음 + 배경음 전환, encounterHold 뒤 원래대로.
+        public static void Encounter()
+        {
+            foreach (var z in live) if (z != null && z.isActiveAndEnabled) z.StartEncounter();
+        }
+
+        public void StartEncounter()
+        {
+            bool fresh = !InEncounter;
+            encounterUntil = Time.time + encounterHold;
+            if (fresh && encounterSting != null && sting2D != null) sting2D.PlayOneShot(encounterSting, encounterStingVolume);
+            if (!fresh) return;
+            for (int i = 0; i < encounterLayers.Length; i++)
+                if (encounterLayers[i] != null && encounterMusic[i].clip != null && !encounterLayers[i].isPlaying)
+                {
+                    encounterLayers[i].time = 0f;
+                    encounterLayers[i].Play();
+                }
+        }
 
         void OnEnable()
         {
+            live.Add(this);
+            encounterLevel = 0f;
+            encounterUntil = -100f;
+            if (encounterLayers.Length != encounterMusic.Length)
+            {
+                encounterLayers = new AudioSource[encounterMusic.Length];
+                for (int i = 0; i < encounterMusic.Length; i++)
+                {
+                    var s = gameObject.AddComponent<AudioSource>();
+                    s.loop = true; s.playOnAwake = false; s.spatialBlend = 0f; s.priority = 30; s.volume = 0f;
+                    s.clip = encounterMusic[i].clip;
+                    encounterLayers[i] = s;
+                }
+            }
+            if (sting2D == null)
+            {
+                sting2D = gameObject.AddComponent<AudioSource>();
+                sting2D.playOnAwake = false; sting2D.spatialBlend = 0f; sting2D.priority = 20;
+            }
             if (layers.Length != music.Length)
             {
                 layers = new AudioSource[music.Length];
@@ -75,14 +132,28 @@ namespace Backrooms
 
         void OnDisable()
         {
+            live.Remove(this);
             foreach (var s in layers) if (s != null) s.Stop();
+            foreach (var s in encounterLayers) if (s != null) s.Stop();
         }
 
         void Update()
         {
             float k = fadeIn <= 0f ? 1f : Mathf.Clamp01((Time.time - started) / fadeIn);
+            // 마주침: 빠르게 바뀌고, 시간이 지나면 천천히 원래 배경음으로
+            float target = InEncounter ? 1f : 0f;
+            float rate = 1f / Mathf.Max(0.05f, target > encounterLevel ? encounterIn : encounterOut);
+            encounterLevel = Mathf.MoveTowards(encounterLevel, target, rate * Time.deltaTime);
+            float duck = Mathf.Lerp(1f, duckDuringEncounter, encounterLevel);
             for (int i = 0; i < layers.Length; i++)
-                if (layers[i] != null) layers[i].volume = music[i].volume * k;
+                if (layers[i] != null) layers[i].volume = music[i].volume * k * duck * master;
+            for (int i = 0; i < encounterLayers.Length; i++)
+            {
+                var s = encounterLayers[i];
+                if (s == null) continue;
+                s.volume = encounterMusic[i].volume * encounterLevel * master;
+                if (encounterLevel <= 0f && s.isPlaying) s.Stop();
+            }
 
             if (distantClips.Length == 0 || Time.time < nextDistant) return;
             nextDistant = Time.time + UnityEngine.Random.Range(distantInterval.x, distantInterval.y);
@@ -95,7 +166,7 @@ namespace Backrooms
             var dir = Quaternion.Euler(0f, cam.transform.eulerAngles.y + yaw, 0f) * Vector3.forward;
             oneShot.transform.position = cam.transform.position + dir * UnityEngine.Random.Range(distantRange.x, distantRange.y);
             oneShot.pitch = UnityEngine.Random.Range(0.9f, 1.05f);
-            oneShot.PlayOneShot(clip, distantVolume);
+            oneShot.PlayOneShot(clip, distantVolume * master);
         }
     }
 }

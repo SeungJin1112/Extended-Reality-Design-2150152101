@@ -31,7 +31,27 @@ namespace Backrooms.EditorTools.World
                 case "Zone02AmusementPark": Amusement(root, group, za); break;
                 case "Zone03PoolRooms": Pool(root, group, za); break;
             }
+            EncounterMusic(za, zoneName);
             Debug.Log($"[Backrooms] {zoneName}: 사운드 배치 ({group.childCount}개 음원)");
+        }
+
+        // 괴물과 마주쳤을 때: 쾅 하는 효과음 + 구역에 맞는 불안한 음악과 심장 박동, 10초 뒤 원래 배경음으로.
+        static void EncounterMusic(ZoneAudio za, string zoneName)
+        {
+            za.encounterSting = Clip("DistantImpact");
+            za.encounterStingVolume = 0.85f;
+            za.encounterHold = 10f;
+            za.encounterIn = 0.6f;
+            za.encounterOut = 4f;
+            za.duckDuringEncounter = 0.15f;
+            switch (zoneName)
+            {
+                case "Zone02AmusementPark": za.encounterMusic = new[] { Layer("CarnivalWaltzDetuned", 0.34f), Layer("HeartbeatLoop", 0.45f) }; break;
+                case "Zone03PoolRooms": za.encounterMusic = new[] { Layer("PoolRoomsUnderwater", 0.4f), Layer("HeartbeatLoop", 0.45f) }; break;
+                case "Zone00ResearchBase":
+                case "Zone04ResearchBaseEmpty": za.encounterMusic = new ZoneAudio.Layer[0]; break; // 괴물 없음 (시작 · 엔딩 독백 장소)
+                default: za.encounterMusic = new[] { Layer("DarkDrone", 0.38f), Layer("HeartbeatLoop", 0.5f) }; break; // Level 0
+            }
         }
 
         // ---------------- 구역별 ----------------

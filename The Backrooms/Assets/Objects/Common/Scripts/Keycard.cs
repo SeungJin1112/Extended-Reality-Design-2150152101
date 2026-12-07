@@ -26,9 +26,12 @@ namespace Backrooms
 
         public bool Taken { get; private set; }
         public bool InHand { get; private set; }
+        // 이 카드가 놓여 있던 구역 (구역 씬 루트 이름). 리더기는 자기 구역 카드만 받는다.
+        public string HomeZone { get; private set; }
 
         void Awake()
         {
+            HomeZone = transform.root.name;
             body = GetComponent<Rigidbody>();
             body.isKinematic = true;
             // 서랍에 들어 있는 동안은 서랍과 함께 움직여야 하므로 보간을 끈다. (떨어질 때 켠다)

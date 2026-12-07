@@ -130,11 +130,13 @@ namespace Backrooms.EditorTools.World
             k.Place("WetFloorSign01", 32f, 20f, 30f);
             k.Place("PlasticMonoblocChair01", 34f, 14f, 250f);
             k.Place("PlasticMonoblocChair01", 34.2f, 15.2f, 230f);
-            k.Place("Lifebuoy", 0.18f, 20f, 90f, y: 1.5f, snap: false);
-            k.Place("GardenHoseWallMounted01", HallW - 0.18f, 10f, 270f, y: 0.9f, snap: false);
+            // 벽걸이 소품은 벽에서 11~17cm 떠 있어 허공에 뜬 밧줄(호스)처럼 보였다. 벽면에 붙인다.
+            k.FlushToWallX(k.Place("Lifebuoy", 0.18f, 20f, 90f, y: 1.5f, snap: false), 0.005f, true);
+            k.FlushToWallX(k.Place("GardenHoseWallMounted01", HallW - 0.18f, 10f, 270f, y: 0.9f, snap: false), HallW - 0.005f, false);
             k.Place("WaterManholeCover", 26f, 18.5f, 0f);
             k.Place("PottedPlant02", 1f, 54.8f, 0f);
-            k.Place("AnthuriumBotany01", 35f, 54.4f, 0f);
+            // 화분 여러 개가 한 줄인 세트: 오른쪽 화분이 벽을 뚫지 않게 안쪽으로 옮기고, 화분마다 충돌체를 둬 사이로 지나갈 수 있게 한다.
+            k.SplitColliders(k.Place("AnthuriumBotany01", 34.5f, 54.4f, 0f));
 
             // 북쪽 별관 소품
             k.Place("PoolLadder", 10.4f, 70f, 90f, y: -1.2f, snap: false);
@@ -145,7 +147,7 @@ namespace Backrooms.EditorTools.World
             k.Place("Lifebuoy", 14.2f, 70f, 90f, y: 1.5f, snap: false);
             k.Place("PlasticMonoblocChair01", 34.5f, 77f, 200f);
             k.Place("PlasticMonoblocChair01", 1.2f, 90.5f, 30f);
-            k.Place("GardenHoseWallMounted01", 0.18f, 80f, 90f, y: 0.9f, snap: false);
+            k.FlushToWallX(k.Place("GardenHoseWallMounted01", 0.18f, 80f, 90f, y: 0.9f, snap: false), 0.005f, true);
             k.Place("WaterManholeCover", 33f, 89f, 0f);
             k.Place("PottedPlant02", 35f, 91f, 0f);
 
@@ -230,8 +232,9 @@ namespace Backrooms.EditorTools.World
             g.Place("PoolLadder", 8.4f, 30f, 270f, y: -0.7f, snap: false);
             g.Place("BronzeWhaleStatue", 3f, 40f, 140f);
             g.Place("ConcreteCatStatue", 27f, 40f, 220f);
-            g.Place("PachiraAquatica01", 2f, 2f, 0f);
-            g.Place("CalatheaOrbifolia01", 28f, 2f, 0f);
+            // 화분 세트: 파키라 4그루는 폭이 7m라 서쪽 벽을 뚫고 있었다. 벽을 따라 세로로 세우고 화분마다 충돌체를 둔다.
+            g.SplitColliders(g.Place("PachiraAquatica01", 1.2f, 8f, 90f));
+            g.SplitColliders(g.Place("CalatheaOrbifolia01", 28f, 2f, 0f));
             g.ReflectionProbe(15f, 2.5f, 18f, new Vector3(GalW, GalH, 36f));
             g.LightProbes(4f, 0.5f, 2.2f, 5f);
         }

@@ -79,16 +79,33 @@ namespace Backrooms.EditorTools.World
                 if (anim != null && controllers.TryGetValue(s.anim, out var entry))
                 {
                     // 애니메이션: 실행 중에는 Animator가 재생하고, 에디터에서는 해당 프레임 자세를 미리 찍어 둔다.
-                    anim.enabled = true;
-                    anim.runtimeAnimatorController = entry.controller;
-                    anim.applyRootMotion = false;
-                    anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
-                    entry.clip.SampleAnimation(anim.gameObject, entry.clip.length * s.offset);
-                    var ra = go.AddComponent<ResearcherAnimation>();
-                    ra.stateName = entry.state;
-                    ra.startOffset = s.offset;
                     low = LowAnims.Contains(s.anim);
-                    animated++;
+                    if (Frozen.Contains(s.name))
+                    {
+                        // 균열 앞 연구원: 동작 중 가장 깊이 앉은 프레임의 관절값을 찍어 두고 Animator를 꺼서 그 자세로 고정한다.
+                        // 휴머노이드 클립 샘플링은 루트 위치 · 방향까지 덮어쓰므로 자리를 기억했다가 되돌린다.
+                        var keepPos = go.transform.localPosition; var keepRot = go.transform.localRotation;
+                        var animPos = anim.transform.localPosition; var animRot = anim.transform.localRotation;
+                        float t = SittingTime(anim, entry.clip);
+                        entry.clip.SampleAnimation(anim.gameObject, t);
+                        go.transform.localPosition = keepPos; go.transform.localRotation = keepRot;
+                        if (anim.transform != go.transform) { anim.transform.localPosition = animPos; anim.transform.localRotation = animRot; }
+                        anim.runtimeAnimatorController = null;
+                        anim.enabled = false;
+                        Debug.Log($"[Backrooms] {s.name}: {entry.clip.name} {t:0.00}s 앉은 자세로 고정");
+                    }
+                    else
+                    {
+                        anim.enabled = true;
+                        anim.runtimeAnimatorController = entry.controller;
+                        anim.applyRootMotion = false;
+                        anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+                        entry.clip.SampleAnimation(anim.gameObject, entry.clip.length * s.offset);
+                        var ra = go.AddComponent<ResearcherAnimation>();
+                        ra.stateName = entry.state;
+                        ra.startOffset = s.offset;
+                        animated++;
+                    }
                 }
                 else
                 {
@@ -177,6 +194,26 @@ namespace Backrooms.EditorTools.World
             }
             AssetDatabase.SaveAssets();
             return result;
+        }
+
+        // 움직이지 않고 앉은 자세로 고정할 연구원
+        static readonly string[] Frozen = { "Researcher_Inspector" };
+
+        // 클립을 훑어 골반(Hips)이 가장 낮은 = 가장 깊이 앉은 시각
+        static float SittingTime(Animator anim, AnimationClip clip)
+        {
+            var hips = anim.GetBoneTransform(HumanBodyBones.Hips);
+            if (hips == null) return 0f;
+            float best = 0f, lowest = float.MaxValue;
+            const int steps = 60;
+            for (int i = 0; i <= steps; i++)
+            {
+                float t = clip.length * i / steps;
+                clip.SampleAnimation(anim.gameObject, t);
+                float y = hips.position.y - LowestBone(anim.gameObject);
+                if (y < lowest) { lowest = y; best = t; }
+            }
+            return best;
         }
 
         static float LowestBone(GameObject go)

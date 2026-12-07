@@ -31,13 +31,12 @@ namespace Backrooms.EditorTools.World
             L(Radio, "복도 끝에서 오른쪽, 무너진 벽 앞으로 오십시오."),
         };
 
-        // 균열 앞 안내: 도착 → 묘사 → 임무 → 복선
+        // 균열 앞 안내: 도착 → 묘사 → 들어가라. 튜토리얼은 여기까지다.
+        // 균열을 지난 뒤로는 무엇을 해야 하는지 아무도 알려 주지 않는다. (주인공 혼잣말은 BreachSeal에서)
         static Line[] Breach() => new[]
         {
-            L(Field, "오셨군요. 이 균열 너머가 Level 0입니다."),
-            L(Field, "노란 벽지, 젖은 카펫, 끊이지 않는 형광등 소리…"),
-            L(Field, "안쪽 첫 번째 문까지만 확인하고 돌아오시면 됩니다."),
-            L(Field, "공간이 바뀌는 것 같으면, 멈추지 말고 계속 걸으십시오."),
+            L(Field, "균열을 따라 탐사를 진행하라는 명령을 전달드립니다."),
+            L(Field, "준비되셨으면, 균열을 지나 안으로 들어가 보십시오."),
         };
 
         public static void Place(Transform zoneRoot)
