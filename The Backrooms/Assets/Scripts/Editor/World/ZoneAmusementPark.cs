@@ -465,6 +465,12 @@ namespace Backrooms.EditorTools.World
             k.PointLight(c.x + 2.2f, 2.6f, c.z, new Color(1f, 0.82f, 0.88f), 3f, 10f).shadows = LightShadows.None;
             k.PointLight(c.x - 2.2f, 2.6f, c.z, new Color(0.85f, 0.85f, 1f), 2.4f, 9f).shadows = LightShadows.None;
             k.PointLight(c.x, ringY - 1.5f, c.z + 2.5f, Warm, 2.5f, 8f).shadows = LightShadows.None;
+            // 울타리 안(받침 · 기둥 둘레)에 못 들어가게: 울타리 둘레 원기둥 충돌체 (상자는 모서리가 울타리 밖으로 튀어나온다)
+            var blocker = new GameObject("Blocker");
+            blocker.transform.SetParent(root, false);
+            var mc = blocker.AddComponent<MeshCollider>();
+            mc.sharedMesh = WorldAssets.SaveMesh(WorldAssets.Cylinder(5.05f, 3f, 24), S, $"{zone}DropTowerBlockerMesh");
+            mc.convex = true;
             k.Reserve(c.x - 5.5f, c.z - 5.5f, 11f, 11f);
         }
 

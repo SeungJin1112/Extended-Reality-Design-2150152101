@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -108,6 +109,48 @@ namespace Backrooms.EditorTools.World
             }
         }
 
+        // 관람차 모델은 바퀴 맨 아래가 받침 다리 끝보다 1.2m쯤 낮아, 바퀴를 바닥에 맞추면 다리가 공중에 뜬다.
+        // 바퀴를 땅에 묻지 않고, 다리 끝마다 콘크리트 기초(받침대)를 바닥에서 다리 끝까지 세운다.
+        static void AddFerrisFootings(GameObject root)
+        {
+            var feet = root.GetComponentsInChildren<MeshFilter>(true).Where(f => f.name.StartsWith("Ferris foot") && f.sharedMesh != null).ToList();
+            if (feet.Count == 0) { Debug.LogWarning("[Backrooms] 관람차 다리를 못 찾음"); return; }
+            float minY = feet.Min(f => f.GetComponent<Renderer>().bounds.min.y);
+            if (minY < 0.05f) return;
+            // 다리 끝(가장 낮은 0.25m 안의 꼭짓점)을 1m 안끼리 묶어 기초 하나씩
+            var low = new List<Vector3>();
+            foreach (var f in feet)
+                foreach (var v in f.sharedMesh.vertices)
+                {
+                    var w = f.transform.TransformPoint(v);
+                    if (w.y < minY + 0.25f) low.Add(w);
+                }
+            var groups = new List<List<Vector3>>();
+            foreach (var p in low)
+            {
+                var g = groups.FirstOrDefault(gr => gr.Any(q => new Vector2(q.x - p.x, q.z - p.z).sqrMagnitude < 1f));
+                if (g == null) groups.Add(g = new List<Vector3>());
+                g.Add(p);
+            }
+            var mat = WorldAssets.Lit("Assets/Structure/AmusementPark", "FerrisFootingMaterial", new Color(0.55f, 0.54f, 0.56f), smoothness: 0.2f);
+            var parent = new GameObject("Footings").transform;
+            parent.SetParent(root.transform, false);
+            int n = 0;
+            foreach (var g in groups)
+            {
+                float x0 = g.Min(p => p.x), x1 = g.Max(p => p.x), z0 = g.Min(p => p.z), z1 = g.Max(p => p.z);
+                var size = new Vector3(Mathf.Max(x1 - x0, 0.3f) + 0.4f, minY + 0.05f, Mathf.Max(z1 - z0, 0.3f) + 0.4f);
+                var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                box.name = "Footing";
+                box.transform.SetParent(parent, true);
+                box.transform.position = new Vector3((x0 + x1) / 2f, size.y / 2f, (z0 + z1) / 2f);
+                box.transform.localScale = size;
+                box.GetComponent<MeshRenderer>().sharedMaterial = mat;
+                n++;
+            }
+            Debug.Log($"[Backrooms] 관람차 기초 {n}개 (다리 끝 높이 {minY:0.00}m)");
+        }
+
         // 관람차 바퀴(Arm)와 탑승칸(Car Main.*)을 천천히 돌린다. 움직이는 부품은 정적 배칭에서 빼야 한다.
         static void AddFerrisSpin(GameObject root)
         {
@@ -202,6 +245,7 @@ namespace Backrooms.EditorTools.World
                 inst.transform.position -= new Vector3(b.center.x, b.min.y, b.center.z);
                 if (name == PirateShip) SwapPirateMaterials(root);
                 AddBlockers(root, name);
+                if (name == Ferris) AddFerrisFootings(root);
                 foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
                 {
                     if (name == Ferris && !r.name.StartsWith("Ferris foot")) { r.receiveGI = ReceiveGI.LightProbes; r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.BlendProbes; continue; }
@@ -281,6 +325,27 @@ namespace Backrooms.EditorTools.World
             // 놀이기구 충돌체(Blocker)가 켜져 있고 모델 크기에 맞는지
             foreach (var c in Object.FindObjectsOfType<Collider>().Where(c => c.name == "Blocker"))
                 sb.AppendLine($"  Blocker {c.transform.parent.name} {c.GetType().Name} enabled {c.enabled} bounds {c.bounds.center} {c.bounds.size}");
+            Debug.Log(sb.ToString());
+        }
+
+        // 놀이기구가 바닥에 붙어 있는지: 루트 높이 · 모델 맨 아래 · 그 아래 바닥 높이를 로그로 남긴다.
+        public static void GroundReport()
+        {
+            var sb = new StringBuilder("[Backrooms] 놀이기구 바닥 점검\n");
+            foreach (var name in new[] { Carousel, Ferris, PirateShip, "DropTower" })
+            {
+                var ride = Object.FindObjectsOfType<Transform>(true).FirstOrDefault(t => t.name == name);
+                if (ride == null) { sb.AppendLine($"  {name}: 씬에 없음"); continue; }
+                var b = ZoneKit.Bounds(ride.gameObject);
+                string floor = "없음";
+                foreach (var h in Physics.RaycastAll(new Vector3(b.center.x + b.extents.x * 0.6f, b.max.y + 5f, b.center.z), Vector3.down, 200f).OrderBy(h => h.distance))
+                    if (!h.transform.IsChildOf(ride)) { floor = $"{h.point.y:0.00} ({h.collider.name})"; break; }
+                sb.AppendLine($"  {name}: 루트 {ride.position} · 모델 맨 아래 {b.min.y:0.00} · 크기 {b.size} · 바닥 {floor}");
+                foreach (var r in ride.GetComponentsInChildren<Renderer>().OrderBy(r => r.bounds.min.y).Take(4))
+                    sb.AppendLine($"     낮은 부품 {r.name} min {r.bounds.min.y:0.00} 중심 {r.bounds.center}");
+                foreach (var c in ride.GetComponentsInChildren<Collider>(true))
+                    sb.AppendLine($"     충돌체 {c.name} {c.GetType().Name} {(c.enabled ? "켜짐" : "꺼짐")} {c.bounds.center} {c.bounds.size}");
+            }
             Debug.Log(sb.ToString());
         }
 

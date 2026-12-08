@@ -596,15 +596,15 @@ namespace Backrooms.EditorTools.World
             ending.heartbeat = InteractionPropGenerator.Clip("HeartbeatLoop");
             ending.lightPop = InteractionPropGenerator.Clip("SfxFluorescentPop");
             ending.delay = 25f;
-            ending.radioLine = "…거점, 응답하라. 거기 누구 남아 있나? …응답하라.";
+            // 무전 없이 주인공 혼자 독백으로 끝난다.
+            ending.radioLine = "";
             ending.resignedLines = new[]
             {
                 new NarrationSubtitles.Line { speaker = "나", text = "……", duration = 2.5f },
                 new NarrationSubtitles.Line { speaker = "나", text = "다들 어디로 간 거지… 여기가 아니라고…?", duration = 4f },
                 new NarrationSubtitles.Line { speaker = "나", text = "이제 어디로 가야 하지? 간다고… 과연 끝이 있을까…?", duration = 5f },
             };
-            // 불이 꺼지고 화면이 어두워지는 동안
-            ending.fadeRadioLine = "응답 바람… 응답 바람…";
+            ending.fadeRadioLine = "";
             // 먼 기지 복도 등부터 꺼지고, 플레이어가 있는 노란 방 등이 마지막에 꺼진다.
             var p = go.transform.position;
             ending.lightsOut = root.GetComponentsInChildren<Renderer>(true)
@@ -636,11 +636,14 @@ namespace Backrooms.EditorTools.World
         }
 
         // 마지막 구역만 이벤트 · 사운드를 다시 놓는다. (Zone00 · Zone01의 막는 벽은 구운 상태라 건드리지 않는다)
-        static void ApplyToLastZone()
+        static void ApplyToLastZone() => ApplyToZone(Order[Order.Length - 1]);
+        // 놀이공원만 다시 만든 뒤 (다른 구역 씬은 건드리지 않음 — Zone01 봉쇄 벽 라이트맵 보존)
+        static void ApplyToPark() => ApplyToZone("Zone02AmusementPark");
+
+        static void ApplyToZone(string name)
         {
             if (EditorApplication.isPlaying) return;
             BackroomsWorldBuilder.OpenWorld();
-            var name = Order[Order.Length - 1];
             var scene = UnityEngine.SceneManagement.SceneManager.GetSceneByPath(BackroomsWorldBuilder.ZoneScenePath(name));
             var root = scene.IsValid() ? scene.GetRootGameObjects().FirstOrDefault(g => g.name == name) : null;
             if (root == null) return;

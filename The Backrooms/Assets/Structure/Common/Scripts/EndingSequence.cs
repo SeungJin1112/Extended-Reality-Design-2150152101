@@ -76,10 +76,15 @@ namespace Backrooms
             var zoneAudio = GetComponentInParent<ZoneAudio>();
             if (zoneAudio != null) StartCoroutineOnHost(FadeZoneAudio(zoneAudio, musicFade));
 
-            if (radioStatic != null) audio.PlayOneShot(radioStatic, 0.7f);
-            yield return new WaitForSeconds(1.2f);
-            NarrationSubtitles.Play(new[] { new NarrationSubtitles.Line { speaker = radioSpeaker, text = radioLine, duration = 4.5f } });
-            yield return new WaitForSeconds(5f);
+            // 무전 대사가 비어 있으면 무전 없이 바로 독백으로 넘어간다.
+            if (!string.IsNullOrEmpty(radioLine))
+            {
+                if (radioStatic != null) audio.PlayOneShot(radioStatic, 0.7f);
+                yield return new WaitForSeconds(1.2f);
+                NarrationSubtitles.Play(new[] { new NarrationSubtitles.Line { speaker = radioSpeaker, text = radioLine, duration = 4.5f } });
+                yield return new WaitForSeconds(5f);
+            }
+            else yield return new WaitForSeconds(1.5f);
 
             // 심장은 처음엔 빠르게 뛰다가, 포기하고 받아들이면서 점점 잦아든다.
             AudioSource beat = null;

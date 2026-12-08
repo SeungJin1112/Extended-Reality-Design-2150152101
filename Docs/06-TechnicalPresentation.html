@@ -409,7 +409,7 @@ footer{margin-top:80px; padding-top:20px; border-top:1px solid var(--line); colo
       <tr><td><b>형광등 · 소품</b></td><td><code>Renderer</code> <code>AudioSource</code></td><td>FlickerFixture, AmbientEmitter</td><td>등이 지직거리며 깜빡임 / 서버 랙 · 회전목마 등 3D 소리</td></tr>
       <tr><td><b>물 표면</b></td><td><code>MeshRenderer</code> (투명 URP Lit + 물결 노멀맵)</td><td>WaterSurface</td><td>UV 오프셋을 흘려 물이 천천히 흐르게</td></tr>
       <tr><td><b>나레이션 트리거</b></td><td>트리거 <code>BoxCollider</code></td><td>NarrationSequence</td><td>게임 시작 또는 영역 진입 시 자막 대사 묶음 재생</td></tr>
-      <tr><td><b>EndingTrigger</b> (Zone04)</td><td>트리거 <code>BoxCollider</code></td><td>EndingSequence</td><td>무전 → 심장 박동 → 소등 → 암전 → 타이틀 → 처음으로</td></tr>
+      <tr><td><b>EndingTrigger</b> (Zone04)</td><td>트리거 <code>BoxCollider</code></td><td>EndingSequence</td><td>심장 박동 → 혼잣말 독백 → 소등 → 암전 → 타이틀 → 처음으로</td></tr>
       <tr><td><b>연구원 NPC</b> (Zone00)</td><td><code>Animator</code>(Mixamo 클립) <code>CapsuleCollider</code></td><td>ResearcherAnimation</td><td>같은 동작이라도 시작 시점 · 속도를 조금씩 달리 재생</td></tr>
     </tbody>
   </table></div>
@@ -617,7 +617,7 @@ footer{margin-top:80px; padding-top:20px; border-top:1px solid var(--line); colo
       <div class="path">Structure/Common/Scripts/EndingSequence.cs</div>
       <p class="one">마지막 구역의 균열 앞에 들어서면 체험이 끝난다.</p>
       <dl><dt>시작</dt><dd>트리거에 들어선 뒤 <code>delay</code> 25초 동안 텅 빈 거점을 둘러볼 시간을 준다. 시작하면 구역 괴물을 모두 끄고, 구역 BGM을 6초(<code>musicFade</code>)에 걸쳐 줄인다.</dd>
-      <dt>순서</dt><dd>무전 잡음 → 관측팀 "…거점, 응답하라. 거기 누구 남아 있나? …응답하라." → 심장 박동 → 주인공 독백 <code>resignedLines</code> "……" / "다들 어디로 간 거지… 여기가 아니라고…?" / "이제 어디로 가야 하지? 간다고… 과연 끝이 있을까…?" (그동안 박동이 느려지고 작아짐 — 체념) → 다시 무전 <code>fadeRadioLine</code> "응답 바람… 응답 바람…" → 형광등이 먼 쪽부터 하나씩 꺼짐 → 5초에 걸쳐 암전 → 카메라를 UI 레이어만 그리게(<code>cullingMask = 1&lt;&lt;5</code>) → 어둠 속 "THE BACKROOMS" 타이틀 → <code>SceneManager.LoadScene(0)</code>.</dd>
+      <dt>순서</dt><dd>(무전 없음 — <code>radioLine</code> · <code>fadeRadioLine</code>을 비워 두면 건너뜀) 심장 박동 → 주인공 독백 <code>resignedLines</code> "……" / "다들 어디로 간 거지… 여기가 아니라고…?" / "이제 어디로 가야 하지? 간다고… 과연 끝이 있을까…?" (그동안 박동이 느려지고 작아짐 — 체념) → 형광등이 먼 쪽부터 하나씩 꺼짐 → 5초에 걸쳐 암전 → 카메라를 UI 레이어만 그리게(<code>cullingMask = 1&lt;&lt;5</code>) → 어둠 속 "THE BACKROOMS" 타이틀 → <code>SceneManager.LoadScene(0)</code>.</dd>
       <dt>안정성</dt><dd>코루틴을 ScreenFader(플레이어 쪽)에서 돌리고, 소리 오브젝트는 <code>DontDestroyOnLoad</code>.</dd></dl>
       <div class="qa">마지막 구역은 괴물이 아예 배치되지 않습니다(<code>ZoneEvents</code>가 중간 구역에만 배치). 엔딩은 공포보다 "돌아왔는데 아무도 없다"는 허무와 독백에 집중했습니다.</div></article>
 
@@ -748,7 +748,7 @@ footer{margin-top:80px; padding-top:20px; border-top:1px solid var(--line); colo
       <tr><td>가짜 캐비닛</td><td>ZoneEvents (Decoy)</td><td>똑같이 생긴 빈 캐비닛 4~6개 → 서랍을 열 때마다 기대와 실망</td></tr>
       <tr><td>마주침 음악</td><td>ZoneAudio (encounter)</td><td>돌아봐서 괴물을 본 순간 충격음과 함께 배경음이 심장 박동 음악으로 바뀌고 10초 뒤 돌아옴</td></tr>
       <tr><td>사라진 통로</td><td>PassageSeal</td><td>균열을 빠져나오면 흔들림과 함께 등 뒤가 벽이 되고, 타고 온 엘리베이터는 안 보는 사이 벽이 된다</td></tr>
-      <tr><td>엔딩</td><td>EndingSequence</td><td>처음 그 기지로 돌아왔지만 아무도 없다(괴물도 없음) → 무전 · 체념 독백 → 응답 없는 무전 속 소등 → 타이틀</td></tr>
+      <tr><td>엔딩</td><td>EndingSequence</td><td>처음 그 기지로 돌아왔지만 아무도 없다(괴물도 없음) → 혼자 남은 주인공의 체념 독백 → 소등 → 타이틀</td></tr>
     </tbody>
   </table></div>
 </section>
@@ -897,7 +897,7 @@ k.AreaLight(…); k.LightProbes(<span class="c-n">4f</span>, <span class="c-n">0
   <div class="pane" id="z4"><div class="grid g2">
     <figure><div class="shot wide"><img src="presentation/img/zone04-breach.jpg" alt="빈 거점"></div><figcaption>빈 거점의 균열 — 여기 들어서면 엔딩</figcaption></figure>
     <figure><div class="shot square"><img src="presentation/img/keymap-zone00.jpg" alt="연구 거점 지도"></div><figcaption>연구 거점 평면도(Zone04도 같은 구조)</figcaption></figure>
-  </div><p class="small muted">괴물 · 마주침 음악 없음. 균열 앞에 들어서면 25초 동안 둘러볼 시간을 준 뒤 엔딩이 시작된다(무전 → 체념 독백 → "응답 바람…" 속 소등). 출구 문은 없다.</p></div>
+  </div><p class="small muted">괴물 · 마주침 음악 없음. 균열 앞에 들어서면 25초 동안 둘러볼 시간을 준 뒤 엔딩이 시작된다(주인공 혼자 체념 독백 → 소등). 출구 문은 없다.</p></div>
 </section>
 
 <!-- ============ 12 RENDER ============ -->
@@ -930,7 +930,7 @@ k.AreaLight(…); k.LightProbes(<span class="c-n">4f</span>, <span class="c-n">0
       <tr><td>배경(2D)</td><td>구역 전체 루프 레이어</td><td>ZoneAudio.music</td></tr>
       <tr><td>마주침(2D)</td><td>괴물을 본 순간 충격음 + 심장 박동 음악으로 교차 전환, 10초 뒤 복귀</td><td>ZoneAudio.encounterMusic</td></tr>
       <tr><td>먼 소리(3D)</td><td>플레이어 옆 · 뒤 7~14m에서 가끔</td><td>ZoneAudio.distant</td></tr>
-      <tr><td>연출 소리(2D)</td><td>통로가 막힐 때 낮은 울림 · 엔딩 무전 잡음 · 심장 박동(점점 느려짐)</td><td>PassageSeal, EndingSequence</td></tr>
+      <tr><td>연출 소리(2D)</td><td>통로가 막힐 때 낮은 울림 · 엔딩 심장 박동(점점 느려짐)</td><td>PassageSeal, EndingSequence</td></tr>
       <tr><td>사물 소리(3D)</td><td>소품 위치에서 루프/간헐</td><td>AmbientEmitter, FlickerFixture</td></tr>
       <tr><td>내 소리</td><td>걸음 속도 따라 발소리, 바닥 영역별 교체</td><td>PlayerFootsteps, FootstepSurface</td></tr>
       <tr><td>UI 피드백(3D)</td><td>삑 · 딸깍 · 버저 · 스르륵</td><td>UiTones</td></tr>
