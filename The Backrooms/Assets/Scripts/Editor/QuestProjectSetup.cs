@@ -137,6 +137,18 @@ namespace Backrooms.EditorTools
             return created;
         }
 
+        // 저장소의 OpenXR Package Settings.asset에 저장된다. 꺼진 채로 커밋되면 Quest 빌드에서 컨트롤러가 안 되므로
+        // 이 메뉴만 따로 실행해 다시 켜고 그 파일을 커밋한다.
+        [MenuItem("Backrooms/1b. Enable Quest OpenXR Features", priority = 2)]
+        public static void SetupOpenXRFeaturesAndSave()
+        {
+            SetupOpenXRFeatures();
+            AssetDatabase.SaveAssets();
+            var android = OpenXRSettings.GetSettingsForBuildTargetGroup(BuildTargetGroup.Android);
+            if (android != null)
+                Debug.Log("[Backrooms] Android OpenXR 켜진 기능: " + string.Join(", ", android.GetFeatures().Where(f => f.enabled).Select(f => f.GetType().Name)));
+        }
+
         static void SetupOpenXRFeatures()
         {
             foreach (var group in new[] { BuildTargetGroup.Android, BuildTargetGroup.Standalone })
@@ -153,7 +165,8 @@ namespace Backrooms.EditorTools
 
                 foreach (var feature in settings.GetFeatures())
                 {
-                    if (feature is OculusTouchControllerProfile)
+                    // 컨트롤러: Quest 2(Touch) · Quest 3(Touch Plus) · Quest Pro(Touch Pro)
+                    if (feature is OculusTouchControllerProfile || feature is MetaQuestTouchPlusControllerProfile || feature is MetaQuestTouchProControllerProfile)
                         feature.enabled = true;
                     if (group == BuildTargetGroup.Android && feature is MetaQuestFeature)
                         feature.enabled = true;
